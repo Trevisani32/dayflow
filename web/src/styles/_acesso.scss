@@ -1,0 +1,4 @@
+html:has(app-acesso), html:has(app-acesso) body { height:100%; overflow:hidden; }
+html:not([data-esc]):has(app-acesso) { color-scheme: light dark; }
+.estouro{position:fixed;z-index:60;width:9px;height:9px;border-radius:3px;pointer-events:none;animation:estoura .85s cubic-bezier(.2,.8,.3,1) forwards}
+@keyframes estoura{to{transform:translate(var(--dx),var(--dy)) rotate(var(--rot));opacity:0}}

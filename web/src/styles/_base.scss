@@ -1,0 +1,164 @@
+* {
+  box-sizing: border-box;
+  min-width: 0;
+}
+
+html,
+body {
+  min-height: 100%;
+  margin: 0;
+}
+
+html {
+  color-scheme: light;
+  background: var(--bg);
+}
+
+body {
+  min-width: 320px;
+  overflow-x: clip;
+  background: transparent;
+  color: var(--ink);
+  font: 16px / 1.5 var(--font);
+  -webkit-font-smoothing: antialiased;
+  transition: background-color 0.3s;
+}
+
+h1,
+h2,
+h3,
+.ola,
+.marca,
+.marca-m,
+.grande b,
+.num b,
+.dia-s b,
+.hero h2,
+.anel b {
+  font-family: var(--titulo);
+}
+
+button,
+input,
+select,
+textarea {
+  font: inherit;
+  color: inherit;
+}
+
+button {
+  cursor: pointer;
+}
+
+a {
+  color: inherit;
+}
+
+:focus-visible {
+  outline: 3px solid color-mix(in oklab, var(--acc) 70%, transparent);
+  outline-offset: 2px;
+}
+
+.ic {
+  width: 22px;
+  height: 22px;
+  flex: none;
+  fill: none;
+  stroke: currentcolor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 1.8;
+}
+
+app-icone {
+  display: contents;
+}
+
+app-icone.p .ic {
+  width: 15px;
+  height: 15px;
+  vertical-align: -3px;
+  margin-right: 3px;
+}
+
+.confete {
+  position: fixed;
+  width: 8px;
+  height: 12px;
+  border-radius: 2px;
+  pointer-events: none;
+  z-index: 50;
+}
+
+.vo {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+.pular {
+  position: fixed;
+  z-index: 20;
+  top: 12px;
+  left: 12px;
+  padding: 10px 16px;
+  transform: translateY(-200%);
+  border-radius: 999px;
+  background: var(--ink);
+  color: var(--bg);
+  font-weight: 700;
+}
+
+.pular:focus {
+  transform: none;
+}
+
+::view-transition-old(tela) {
+  animation: 0.18s ease-in both sai;
+}
+
+::view-transition-new(tela) {
+  animation: 0.32s cubic-bezier(0.2, 0.8, 0.2, 1) both chega;
+}
+
+@keyframes sai {
+  to {
+    opacity: 0;
+    transform: translateY(-6px);
+  }
+}
+
+@keyframes chega {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+}
+
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+
+:root.vt-tema main {
+  view-transition-name: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation: none !important;
+  }
+}

@@ -1,0 +1,86 @@
+<section class="painel">
+  <header>
+    <h2 id="titulo-painel" tabindex="-1">Nova atividade</h2>
+    <button type="button" class="fechar" aria-label="Fechar" (click)="fechar()">
+      <app-icone nome="fechar" />
+    </button>
+  </header>
+  <form class="f" [formGroup]="formulario" (ngSubmit)="criar()">
+    <div class="campo">
+      <label for="titulo-nova-atividade">Título</label>
+      <input
+        id="titulo-nova-atividade"
+        maxlength="120"
+        formControlName="titulo"
+        [attr.aria-invalid]="erroDoTitulo() ? 'true' : null"
+        [attr.aria-describedby]="erroDoTitulo() ? 'erro-titulo-nova-atividade' : null"
+      />
+      @if (erroDoTitulo(); as mensagem) {
+        <p id="erro-titulo-nova-atividade" class="erro">{{ mensagem }}</p>
+      }
+    </div>
+    <div class="dupla">
+      <div class="campo">
+        <label for="espaco-nova-atividade">Espaço</label>
+        <select
+          id="espaco-nova-atividade"
+          formControlName="espacoId"
+          [attr.aria-invalid]="erroDoCampo('espacoId') ? 'true' : null"
+          [attr.aria-describedby]="erroDoCampo('espacoId') ? 'erro-espaco-nova-atividade' : null"
+        >
+          @if (espacos.pessoal(); as pessoal) {
+            <option [ngValue]="pessoal.id">Pessoal</option>
+          }
+          @if (espacos.trabalhosAtivos().length) {
+            <optgroup label="Trabalho">
+              @for (espaco of espacos.trabalhosAtivos(); track espaco.id) {
+                <option [ngValue]="espaco.id">{{ espaco.nome }}</option>
+              }
+            </optgroup>
+          }
+        </select>
+        @if (erroDoCampo('espacoId'); as mensagem) {
+          <p id="erro-espaco-nova-atividade" class="erro">{{ mensagem }}</p>
+        }
+      </div>
+      <div class="campo">
+        <label for="prazo-nova-atividade">Prazo</label>
+        <input
+          id="prazo-nova-atividade"
+          type="date"
+          formControlName="prazo"
+          [attr.aria-invalid]="erroDoCampo('prazo') ? 'true' : null"
+          [attr.aria-describedby]="erroDoCampo('prazo') ? 'erro-prazo-nova-atividade' : null"
+        />
+        @if (erroDoCampo('prazo'); as mensagem) {
+          <p id="erro-prazo-nova-atividade" class="erro">{{ mensagem }}</p>
+        }
+      </div>
+    </div>
+    <div class="dupla">
+      <div class="campo">
+        <label for="hora-nova-atividade">Hora</label>
+        <input
+          id="hora-nova-atividade"
+          type="time"
+          formControlName="prazoHora"
+          [attr.aria-invalid]="erroHora() ? 'true' : null"
+          [attr.aria-describedby]="erroHora() ? 'erro-hora-nova-atividade' : null"
+        />
+        @if (erroHora(); as mensagem) {
+          <p id="erro-hora-nova-atividade" class="erro">{{ mensagem }}</p>
+        }
+      </div>
+      <div class="campo">
+        <label for="prioridade-nova-atividade">Prioridade</label>
+        <select id="prioridade-nova-atividade" formControlName="prioridade">
+          <option value="BAIXA">Baixa</option>
+          <option value="MEDIA">Média</option>
+          <option value="ALTA">Alta</option>
+        </select>
+      </div>
+    </div>
+    <app-alerta [mensagem]="erro()" />
+    <button class="btn" type="submit" [disabled]="enviando()">Criar atividade</button>
+  </form>
+</section>

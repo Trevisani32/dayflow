@@ -1,0 +1,103 @@
+<div class="barra-acoes">
+  <p class="sub">
+    Arraste os cartões entre as colunas. No celular, toque no cartão e use “Mover para”.
+  </p>
+  <button type="button" class="btn" (click)="paineis.abrirNova()">
+    <app-icone nome="add" />Atividade
+  </button>
+</div>
+<p id="dica-do-teclado" class="vo">Enter abre a atividade. Shift e as setas movem o cartão.</p>
+<p class="vo" aria-live="polite">{{ anuncio() }}</p>
+@if (atividades.estado() === 'erro') {
+  <app-alerta mensagem="Não foi possível carregar as atividades." /><button
+    type="button"
+    class="btn sec"
+    (click)="atividades.recarregar()"
+  >
+    Tentar de novo
+  </button>
+}
+<div class="quadro">
+  @for (coluna of colunasFixas; track coluna.chave) {
+    <section
+      class="coluna"
+      [attr.aria-label]="coluna.nome"
+      [attr.data-coluna]="coluna.chave"
+      [class.sobre]="sobre() === coluna.chave"
+      (dragover)="sobreColuna($event, coluna.chave)"
+      (dragleave)="sairDaColuna($event, coluna.chave)"
+      (drop)="soltar($event, coluna.chave)"
+    >
+      <h2>
+        {{ coluna.nome }} <span>{{ colunas()[coluna.chave].length }}</span>
+      </h2>
+      @for (atividade of colunas()[coluna.chave]; track atividade.id) {
+        <article
+          class="cartao"
+          [attr.data-id]="atividade.id"
+          [style.--c]="cor(atividade)"
+          tabindex="0"
+          role="button"
+          [attr.aria-label]="atividade.titulo"
+          aria-describedby="dica-do-teclado"
+          [attr.draggable]="podeArrastar()"
+          [class.arrastando]="arrastando() === atividade.id"
+          (click)="paineis.abrir(atividade.id)"
+          (keydown)="tecla($event, atividade)"
+          (dragstart)="arrastarInicio($event, atividade.id)"
+          (dragend)="arrastarFim()"
+        >
+          <div class="rod">
+            <span class="chip"><i></i>{{ nomeDoEspaco(atividade.espacoId) }}</span>
+            @if (atividade.prioridade === 'ALTA') {
+              <span class="tag alta">Alta</span>
+            }
+          </div>
+          <b [class.feito-t]="atividade.coluna === 'FEITO'">{{ atividade.titulo }}</b>
+          @if (atividade.itens.length) {
+            <div class="mini">
+              <span class="barra"
+                ><i
+                  [style.width.%]="(itensFeitos(atividade) / atividade.itens.length) * 100"
+                ></i></span
+              ><span>{{ itensFeitos(atividade) }}/{{ atividade.itens.length }}</span>
+            </div>
+          }
+          <div class="rod">
+            @if (atividade.coluna === 'FEITO') {
+              <span>{{ conclusao(atividade) }}</span>
+            } @else if (estaAtrasada(atividade)) {
+              <span class="atraso"><app-icone class="p" nome="relogio" />Atrasada</span>
+            } @else if (prazo(atividade); as prazo) {
+              <span [class.hojec]="hoje(atividade)"
+                ><app-icone class="p" nome="relogio" />{{ prazo }}</span
+              >
+            }
+            @for (etiqueta of atividade.etiquetas; track etiqueta) {
+              <span class="tag">{{ etiqueta }}</span>
+            }
+          </div>
+        </article>
+      }
+      @if (!colunas()[coluna.chave].length && atividades.estado() === 'pronto') {
+        <p class="vazio">Arraste um cartão para cá.</p>
+      }
+      @if (coluna.chave === 'A_FAZER') {
+        <form class="rapido" (submit)="$event.preventDefault(); criarRapida()">
+          <label class="vo" for="nova-rapida"
+            >Nova atividade em {{ nomeDoEspaco(selecao.espacoPadraoParaNovo() ?? 0) }}</label
+          ><input
+            #campoRapido
+            id="nova-rapida"
+            maxlength="120"
+            [placeholder]="'Nova atividade em ' + nomeDoEspaco(selecao.espacoPadraoParaNovo() ?? 0)"
+            [value]="novaRapida()"
+            (input)="novaRapida.set($any($event.target).value)"
+          /><button type="submit" class="btn min" aria-label="Adicionar atividade">
+            <app-icone nome="add" />
+          </button>
+        </form>
+      }
+    </section>
+  }
+</div>

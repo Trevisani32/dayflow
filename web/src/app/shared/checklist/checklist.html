@@ -1,0 +1,23 @@
+<div [style.--c]="cor()" [style.--on]="sobreCor()">
+  @for (item of itens(); track item.id) {
+    <div class="item-l">
+      <label class="item">
+        <input type="checkbox" [checked]="item.feito" (change)="aoMarcar(item, $event)" />
+        <span>{{ item.texto }}</span>
+      </label>
+      <button
+        type="button"
+        class="x"
+        [attr.aria-label]="'Remover ' + item.texto"
+        (click)="remover.emit(item)"
+      >
+        <app-icone nome="fechar" />
+      </button>
+    </div>
+  }
+  <form class="rapido" (submit)="$event.preventDefault(); aoAdicionar(campo.value)">
+    <label class="vo" for="novo-item">Novo item do checklist</label>
+    <input #campo id="novo-item" maxlength="200" placeholder="Novo item" />
+    <button type="submit" class="btn min sec">Adicionar</button>
+  </form>
+</div>

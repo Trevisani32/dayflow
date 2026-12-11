@@ -1,0 +1,118 @@
+:root {
+  --bg: light-dark(#f3f2ee, #0d0e12);
+  --sup: light-dark(#ffffff, #16171d);
+  --sup2: light-dark(#f8f7f4, #1c1d24);
+  --ink: light-dark(#16161b, #f1f0ec);
+  --muted: light-dark(#62616b, #a4a3ad);
+  --line: light-dark(#e3e1da, #2a2b34);
+  --soft: light-dark(#efede8, #20212a);
+  --acc: #ff6b3d;
+  --on-acc: #16161b;
+  --pessoal: #7c5cff;
+  --trabalho: #0f9b8e;
+  --on-pessoal: #fff;
+  --on-trabalho: #fff;
+  --tudo: var(--ink);
+  --ok: light-dark(#16865a, #3fd08f);
+  --alerta: light-dark(#d92d4a, #ff6b81);
+  --r: 18px;
+  --r2: calc(var(--r) * 0.62);
+  --ft: 'Plus Jakarta Sans';
+  --fb: 'Plus Jakarta Sans';
+  --font: var(--fb), system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --titulo: var(--ft), system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --sombra:
+    0 1px 2px rgb(20 20 30 / 5%),
+    0 6px 20px -12px rgb(20 20 30 / 18%);
+  --acc-ink: light-dark(
+    color-mix(in oklab, var(--acc) 82%, #000),
+    color-mix(in oklab, var(--acc) 70%, #fff)
+  );
+  --acc-soft: color-mix(in oklab, var(--acc) 15%, var(--sup));
+  --veu: 35%;
+  --img: none;
+  --cinza-g: light-dark(#908e9a, #6c6d79);
+}
+
+:root[data-theme='light'] {
+  color-scheme: light;
+}
+
+:root[data-theme='dark'] {
+  color-scheme: dark;
+  --sombra:
+    0 1px 0 rgb(255 255 255 / 3%) inset,
+    0 10px 30px -18px rgb(0 0 0 / 80%);
+}
+
+:root[data-esc='dark'] {
+  color-scheme: dark;
+  --sombra:
+    0 1px 0 rgb(255 255 255 / 3%) inset,
+    0 10px 30px -18px rgb(0 0 0 / 80%);
+}
+
+:root[data-esc='light'] {
+  color-scheme: light;
+}
+
+:root[data-fundo='aurora'] body::before,
+:root[data-fundo='pontilhado'] body::before,
+:root[data-fundo='imagem'] body::before {
+  position: fixed;
+  z-index: -1;
+  inset: 0;
+  content: '';
+  pointer-events: none;
+}
+
+:root[data-fundo='aurora'] body::before {
+  background:
+    radial-gradient(
+      900px 520px at 88% -8%,
+      color-mix(in oklab, var(--acc) 22%, transparent),
+      transparent 62%
+    ),
+    radial-gradient(
+      760px 520px at 8% 4%,
+      color-mix(in oklab, var(--pessoal) 16%, transparent),
+      transparent 60%
+    ),
+    radial-gradient(
+      700px 600px at 60% 110%,
+      color-mix(in oklab, var(--trabalho) 12%, transparent),
+      transparent 60%
+    ),
+    var(--bg);
+}
+
+:root[data-fundo='pontilhado'] body::before {
+  background:
+    radial-gradient(color-mix(in oklab, var(--ink) 14%, transparent) 1px, transparent 1.4px) 0 0 /
+      22px 22px,
+    var(--bg);
+}
+
+:root[data-fundo='imagem'] body::before {
+  background:
+    linear-gradient(
+      color-mix(in oklab, var(--bg) var(--veu, 35%), transparent),
+      color-mix(in oklab, var(--bg) var(--veu, 35%), transparent)
+    ),
+    var(--img) center / cover no-repeat;
+}
+
+:root[data-fundo='aurora'] body::before,
+:root[data-fundo='pontilhado'] body::before,
+:root[data-fundo='imagem'] body::before {
+  z-index: 0;
+}
+
+:root[data-fundo='aurora'] app-root,
+:root[data-fundo='pontilhado'] app-root,
+:root[data-fundo='imagem'] app-root {
+  position: relative;
+  z-index: 1;
+  display: block;
+  min-height: 100%;
+}

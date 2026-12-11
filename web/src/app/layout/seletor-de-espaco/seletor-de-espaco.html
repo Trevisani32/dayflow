@@ -1,0 +1,60 @@
+@if (espacos.estado() === 'pronto') {
+  <div
+    class="abas"
+    role="group"
+    aria-label="Espaço"
+    [style.--abas]="espacos.trabalhosAtivos().length ? 3 : 2"
+  >
+    <button
+      type="button"
+      [attr.aria-pressed]="ativa('tudo')"
+      [style.--c]="'var(--ink)'"
+      [style.--on]="'var(--bg)'"
+      (click)="selecao.selecionar({ tipo: 'tudo' })"
+    >
+      Tudo
+    </button>
+    <button
+      type="button"
+      [attr.aria-pressed]="ativa('pessoal')"
+      [style.--c]="espacos.pessoal()?.cor ?? '#7c5cff'"
+      [style.--on]="corDoTexto(espacos.pessoal()?.cor ?? '#7c5cff')"
+      (click)="selecao.selecionar({ tipo: 'pessoal' })"
+    >
+      <i></i>Pessoal
+    </button>
+    @if (espacos.trabalhosAtivos().length) {
+      <button
+        type="button"
+        [attr.aria-pressed]="ativa('trabalhos')"
+        [style.--c]="espacos.trabalhosAtivos()[0].cor"
+        [style.--on]="corDoTexto(espacos.trabalhosAtivos()[0].cor)"
+        (click)="selecao.selecionar({ tipo: 'trabalhos' })"
+      >
+        <i></i>Trabalho
+      </button>
+    }
+  </div>
+  @if (selecao.selecao().tipo === 'trabalhos' || selecao.selecao().tipo === 'trabalho') {
+    <div class="abas sub-trab" role="group" aria-label="Qual trabalho">
+      <button
+        type="button"
+        [attr.aria-pressed]="selecao.selecao().tipo === 'trabalhos'"
+        (click)="selecao.selecionar({ tipo: 'trabalhos' })"
+      >
+        Todos os trabalhos
+      </button>
+      @for (trabalho of espacos.trabalhosAtivos(); track trabalho.id) {
+        <button
+          type="button"
+          [attr.aria-pressed]="trabalhoAtivo(trabalho.id)"
+          [style.--c]="trabalho.cor"
+          [style.--on]="corDoTexto(trabalho.cor)"
+          (click)="selecao.selecionar({ tipo: 'trabalho', id: trabalho.id })"
+        >
+          <i></i>{{ trabalho.nome }}
+        </button>
+      }
+    </div>
+  }
+}

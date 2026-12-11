@@ -1,0 +1,126 @@
+.f {
+  display: grid;
+  gap: 14px;
+}
+
+.campo {
+  display: grid;
+  gap: 6px;
+}
+
+.campo[hidden] {
+  display: none;
+}
+
+.campo label,
+.campo legend {
+  padding: 0;
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.campo input,
+.campo select,
+.campo textarea {
+  width: 100%;
+  min-height: 46px;
+  padding: 10px 14px;
+  border: 1px solid var(--line);
+  border-radius: var(--r2);
+  background: var(--sup2);
+  font-size: 16px;
+  transition:
+    border-color 0.2s,
+    box-shadow 0.2s;
+}
+
+.campo input:focus,
+.campo select:focus,
+.campo textarea:focus {
+  outline: none;
+  border-color: var(--acc);
+  box-shadow: 0 0 0 4px var(--acc-soft);
+}
+
+.campo input[aria-invalid='true'],
+.campo select[aria-invalid='true'],
+.campo textarea[aria-invalid='true'] {
+  border-color: var(--alerta);
+}
+
+.campo textarea {
+  min-height: 90px;
+  resize: vertical;
+}
+
+fieldset.campo {
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.erro {
+  margin: 0;
+  color: var(--alerta);
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.alerta {
+  margin: 0;
+  padding: 12px 14px;
+  border-radius: var(--r2);
+  background: color-mix(in oklab, var(--alerta) 14%, transparent);
+  color: var(--alerta);
+  font-weight: 700;
+}
+
+.com-icone {
+  position: relative;
+  display: block;
+}
+
+.com-icone input {
+  padding-right: 52px;
+}
+
+.com-icone button {
+  position: absolute;
+  top: 1px;
+  right: 1px;
+  display: grid;
+  width: 44px;
+  height: 44px;
+  place-items: center;
+  border: 0;
+  background: transparent;
+  color: var(--muted);
+}
+
+.rapido {
+  display: flex;
+  gap: 8px;
+  margin-top: 6px;
+}
+
+.rapido input {
+  flex: 1;
+  font-size: 16px;
+  padding: 8px 14px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--sup);
+  min-height: 44px;
+}
+
+.dupla {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+@media (max-width: 600px) {
+  .dupla {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

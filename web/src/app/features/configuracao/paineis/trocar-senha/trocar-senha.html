@@ -1,0 +1,79 @@
+<section class="painel">
+  <header>
+    <h2 id="titulo-painel" tabindex="-1">Trocar minha senha</h2>
+    <button type="button" class="fechar" aria-label="Fechar" (click)="fechar()">
+      <app-icone nome="fechar" />
+    </button>
+  </header>
+  <form class="f" [formGroup]="formulario" (ngSubmit)="salvar()" novalidate>
+    <div class="campo">
+      <label for="senha-atual">Senha atual</label
+      ><input
+        id="senha-atual"
+        type="password"
+        autocomplete="current-password"
+        formControlName="senhaAtual"
+        [attr.aria-invalid]="
+          formulario.controls.senhaAtual.invalid && formulario.controls.senhaAtual.touched
+        "
+        aria-describedby="erro-senha-atual"
+      />
+      @if (formulario.controls.senhaAtual.touched && formulario.controls.senhaAtual.invalid) {
+        <p id="erro-senha-atual" class="erro">Informe a senha atual.</p>
+      }
+    </div>
+    <div class="campo">
+      <label for="nova-senha">Nova senha</label
+      ><input
+        id="nova-senha"
+        type="password"
+        autocomplete="new-password"
+        formControlName="novaSenha"
+        [attr.aria-invalid]="
+          formulario.controls.novaSenha.invalid && formulario.controls.novaSenha.touched
+        "
+        aria-describedby="erro-nova-senha"
+      />
+      @if (formulario.controls.novaSenha.touched && formulario.controls.novaSenha.invalid) {
+        <p id="erro-nova-senha" class="erro">
+          {{
+            formulario.controls.novaSenha.hasError('required')
+              ? 'Informe a nova senha.'
+              : formulario.controls.novaSenha.hasError('minlength')
+                ? 'Use pelo menos 10 caracteres.'
+                : 'Use no máximo 72 caracteres.'
+          }}
+        </p>
+      }
+    </div>
+    <div class="campo">
+      <label for="confirmacao">Repita a nova senha</label
+      ><input
+        id="confirmacao"
+        type="password"
+        autocomplete="new-password"
+        formControlName="confirmacao"
+        [attr.aria-invalid]="
+          formulario.controls.confirmacao.touched &&
+          (formulario.controls.confirmacao.invalid || formulario.hasError('senhasDiferentes'))
+        "
+        aria-describedby="erro-confirmacao"
+      />
+      @if (
+        formulario.controls.confirmacao.touched &&
+        (formulario.controls.confirmacao.invalid || formulario.hasError('senhasDiferentes'))
+      ) {
+        <p id="erro-confirmacao" class="erro">
+          {{
+            formulario.controls.confirmacao.hasError('required')
+              ? 'Repita a nova senha.'
+              : 'As senhas não são iguais.'
+          }}
+        </p>
+      }
+    </div>
+    <app-alerta [mensagem]="erro()" /><button type="submit" class="btn" [disabled]="enviando()">
+      Trocar senha
+    </button>
+  </form>
+</section>

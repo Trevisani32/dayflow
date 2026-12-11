@@ -1,0 +1,12 @@
+<a class="pular" href="#conteudo">Pular para o conteúdo</a>
+<div class="app">
+  <app-lateral />
+  <section class="principal">
+    <app-topo />
+    <main id="conteudo"><router-outlet /></main>
+  </section>
+</div>
+<app-navegacao-inferior />
+<button type="button" class="fab" aria-label="Nova atividade" (click)="paineis.abrirNova()">
+  <app-icone nome="add" />
+</button>

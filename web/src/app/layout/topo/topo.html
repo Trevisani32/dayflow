@@ -1,0 +1,28 @@
+<header class="topo">
+  <app-marca class="marca-m" />
+  <h1 tabindex="-1">{{ titulo() }}</h1>
+  <div class="topo-acoes">
+    <button
+      type="button"
+      class="tema"
+      aria-label="Busca rápida"
+      title="Busca rápida (Ctrl+K)"
+      data-busca
+    >
+      <app-icone nome="busca" />
+    </button>
+    <button
+      #botaoTema
+      type="button"
+      class="tema"
+      [attr.aria-label]="escuro() ? 'Usar o tema claro' : 'Usar o tema escuro'"
+      (click)="alternarTema(botaoTema)"
+    >
+      <app-icone [nome]="escuro() ? 'sol' : 'lua'" />
+    </button>
+  </div>
+  @if (mostraSeletor()) {
+    <app-seletor-de-espaco />
+  }
+  <button type="button" class="btn novo" (click)="paineis.abrirNova()">+ Novo</button>
+</header>

@@ -1,0 +1,61 @@
+<section class="painel">
+  <header>
+    <h2 id="titulo-painel" tabindex="-1">{{ edicao ? 'Editar trabalho' : 'Novo trabalho' }}</h2>
+    <button type="button" class="fechar" aria-label="Fechar" (click)="fechar()">
+      <app-icone nome="fechar" />
+    </button>
+  </header>
+  <form class="f" [formGroup]="formulario" (ngSubmit)="salvar()">
+    <div class="campo">
+      <label for="nome-trabalho">Nome</label
+      ><input
+        id="nome-trabalho"
+        maxlength="30"
+        placeholder="Consultoria, Loja, Plantões…"
+        formControlName="nome"
+        [attr.aria-invalid]="
+          (formulario.controls.nome.invalid && formulario.controls.nome.touched) || repetido()
+        "
+        aria-describedby="erro-nome-trabalho"
+      />
+      @if (formulario.controls.nome.touched && formulario.controls.nome.hasError('required')) {
+        <p id="erro-nome-trabalho" class="erro">Dê um nome ao trabalho.</p>
+      } @else if (repetido()) {
+        <p id="erro-nome-trabalho" class="erro">
+          Já existe um espaço chamado {{ formulario.controls.nome.value }}.
+        </p>
+      }
+    </div>
+    <fieldset>
+      <legend>Cor</legend>
+      <div class="cores-t">
+        @for (opcao of paleta; track opcao.cor) {
+          <label
+            ><input
+              type="radio"
+              formControlName="cor"
+              [value]="opcao.cor"
+              [attr.aria-label]="opcao.nome" /><i [style.background]="opcao.cor"></i
+          ></label>
+        }
+      </div>
+    </fieldset>
+    <p class="sub">
+      O trabalho ganha uma aba própria e aparece separado no quadro, no calendário, nos avisos, nas
+      metas e no desempenho. O tom exato da cor também se ajusta em Aparência.
+    </p>
+    <app-alerta [mensagem]="erro()" /><button class="btn" type="submit" [disabled]="enviando()">
+      {{ edicao ? 'Salvar' : 'Criar trabalho' }}
+    </button>
+  </form>
+  @if (edicao) {
+    <section class="caixa">
+      <h3>Arquivar</h3>
+      <p>
+        Arquivado, o trabalho some das abas e dos formulários. Nada é apagado, e ele volta quando
+        você reativar em Configuração.
+      </p>
+      <button type="button" class="btn sec" (click)="arquivar()">Arquivar trabalho</button>
+    </section>
+  }
+</section>

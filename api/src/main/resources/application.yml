@@ -1,0 +1,68 @@
+spring:
+  application:
+    name: dayflow
+  jpa:
+    hibernate:
+      ddl-auto: validate
+    open-in-view: false
+  servlet:
+    multipart:
+      max-file-size: 2MB
+      max-request-size: 3MB
+      file-size-threshold: 3MB
+  mail:
+    properties:
+      "[mail.smtp.connectiontimeout]": 10000
+      "[mail.smtp.timeout]": 10000
+      "[mail.smtp.writetimeout]": 10000
+      "[mail.from]": ${app.email.remetente}
+      "[mail.smtp.localhost]": ${MAIL_EHLO:dayflow.local}
+  task:
+    execution:
+      pool:
+        core-size: 2
+  modulith:
+    events:
+      jdbc:
+        schema-initialization:
+          enabled: false
+      completion-mode: delete
+      republish-outstanding-events-on-restart: true
+server:
+  error:
+    include-stacktrace: never
+  forward-headers-strategy: native
+  tomcat:
+    max-swallow-size: 4MB
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health
+  health:
+    mail:
+      enabled: false
+app:
+  fuso: America/Sao_Paulo
+  jwt:
+    segredo: ${JWT_SEGREDO:}
+    validade-acesso: 15m
+  renovacao:
+    validade: 30d
+    cookie-seguro: ${COOKIE_SEGURO:true}
+  usuario-inicial:
+    email: ${USUARIO_INICIAL_EMAIL:}
+    senha: ${USUARIO_INICIAL_SENHA:}
+    nome: ${USUARIO_INICIAL_NOME:}
+  conta:
+    url-base: ${APP_URL_BASE:}
+    limite-por-ip: true
+  email:
+    remetente: ${APP_EMAIL_REMETENTE:}
+  agendamentos:
+    habilitados: true
+springdoc:
+  api-docs:
+    enabled: false
+  swagger-ui:
+    enabled: false

@@ -1,0 +1,178 @@
+<section class="ap">
+  <section class="bloco">
+    <h2>Tema</h2>
+    <div class="opcoes">
+      @for (tema of ['claro', 'escuro', 'automatico']; track tema) {
+        <button
+          type="button"
+          [attr.aria-pressed]="aparencia.aparencia().tema === tema"
+          (click)="mudarTema($any(tema))"
+        >
+          <app-icone [nome]="tema === 'claro' ? 'sol' : tema === 'escuro' ? 'lua' : 'auto'" />
+          {{ tema === 'claro' ? 'Claro' : tema === 'escuro' ? 'Escuro' : 'Automático' }}
+        </button>
+      }
+    </div>
+    <p class="sub">O automático acompanha o modo do celular ou do computador.</p>
+  </section>
+
+  <section class="bloco">
+    <h2>Cor de destaque</h2>
+    <div class="amostras">
+      @for (destaque of destaques; track destaque.cor) {
+        <button
+          type="button"
+          [style.--cor]="destaque.cor"
+          [attr.aria-label]="'Destaque ' + destaque.nome"
+          [attr.aria-pressed]="aparencia.aparencia().destaque === destaque.cor"
+          (click)="aparencia.alterar({ destaque: destaque.cor })"
+        ></button>
+      }
+      <label aria-label="Escolher outra cor de destaque"
+        ><input
+          type="color"
+          [value]="aparencia.aparencia().destaque"
+          (input)="aparencia.alterar({ destaque: $any($event.target).value })"
+      /></label>
+    </div>
+    <p class="sub">Vale para a capa do Hoje, os botões principais e os destaques.</p>
+  </section>
+
+  <section class="bloco">
+    <h2>Cores dos espaços</h2>
+    @if (espacos.pessoal(); as pessoal) {
+      <label class="cor-esp"
+        ><span class="bolinha" [style.--c]="pessoal.cor"></span><b>{{ pessoal.nome }}</b
+        ><input
+          type="color"
+          [attr.aria-label]="'Cor de ' + pessoal.nome"
+          [value]="pessoal.cor"
+          (input)="espacos.verCor(pessoal.id, $any($event.target).value)"
+          (change)="espacos.mudarCor(pessoal.id, $any($event.target).value).subscribe()"
+      /></label>
+    }
+    @for (trabalho of espacos.trabalhosAtivos(); track trabalho.id) {
+      <label class="cor-esp"
+        ><span class="bolinha" [style.--c]="trabalho.cor"></span><b>{{ trabalho.nome }}</b
+        ><input
+          type="color"
+          [attr.aria-label]="'Cor de ' + trabalho.nome"
+          [value]="trabalho.cor"
+          (input)="espacos.verCor(trabalho.id, $any($event.target).value)"
+          (change)="espacos.mudarCor(trabalho.id, $any($event.target).value).subscribe()"
+      /></label>
+    }
+    <p class="sub">A cor aparece nas abas, nas etiquetas e nos cartões do espaço.</p>
+  </section>
+
+  <section class="bloco">
+    <h2>Cantos</h2>
+    <div class="opcoes">
+      @for (canto of cantos; track canto[0]) {
+        <button
+          type="button"
+          [attr.aria-pressed]="aparencia.aparencia().cantos === canto[0]"
+          (click)="aparencia.alterar({ cantos: $any(canto[0]) })"
+        >
+          <span class="amostra-r" [style.border-radius]="canto[1].valor"></span>{{ canto[1].nome }}
+        </button>
+      }
+    </div>
+  </section>
+
+  <section class="bloco larga">
+    <h2>Fonte</h2>
+    <div class="fontes">
+      @for (fonte of fontes; track fonte[0]) {
+        <button
+          type="button"
+          [attr.aria-pressed]="aparencia.aparencia().fonte === fonte[0]"
+          (click)="aparencia.alterar({ fonte: $any(fonte[0]) })"
+        >
+          <span class="aa" [style.font-family]="fonte[1].titulo">Aa</span>
+          <span class="fn" [style.font-family]="fonte[1].titulo">{{ fonte[1].nome }}</span>
+          <span class="fx" [style.font-family]="fonte[1].texto">{{ fonte[1].descricao }}</span>
+        </button>
+      }
+    </div>
+  </section>
+
+  <section class="bloco larga">
+    <h2>Fundo</h2>
+    <div class="fundos">
+      @for (fundo of fundos; track fundo.valor) {
+        <button
+          type="button"
+          [class]="'fundo-op f-' + fundo.valor"
+          [attr.aria-pressed]="aparencia.aparencia().fundo === fundo.valor"
+          (click)="aparencia.alterar({ fundo: fundo.valor })"
+        >
+          <span class="fv"></span>{{ fundo.rotulo }}
+        </button>
+      }
+      <button
+        type="button"
+        class="fundo-op f-imagem"
+        [disabled]="aparencia.enviandoImagem()"
+        [attr.aria-pressed]="aparencia.aparencia().fundo === 'imagem'"
+        (click)="
+          aparencia.aparencia().imagem ? aparencia.alterar({ fundo: 'imagem' }) : abrirArquivo()
+        "
+      >
+        <span class="fv" [style.background-image]="aparencia.aparencia().imagem ? 'var(--img)' : null">
+          @if (!aparencia.aparencia().imagem) {
+            <app-icone nome="imagem" />
+          }
+        </span>
+        @if (aparencia.enviandoImagem()) {
+          Enviando…
+        } @else if (aparencia.aparencia().imagem) {
+          Sua imagem
+        } @else {
+          Escolher imagem
+        }
+      </button>
+    </div>
+    <input
+      #arquivo
+      class="vo"
+      type="file"
+      accept="image/*"
+      aria-label="Escolher imagem de fundo"
+      (change)="enviar($event)"
+    />
+    @if (aparencia.aparencia().imagem) {
+      <div class="img-ctl">
+        <label class="campo" for="veu-sobre-imagem"
+          ><span>Véu sobre a imagem <b>{{ aparencia.aparencia().veu }}%</b></span
+          ><input
+            id="veu-sobre-imagem"
+            type="range"
+            min="0"
+            max="85"
+            step="5"
+            [value]="aparencia.aparencia().veu"
+            [attr.aria-valuetext]="aparencia.aparencia().veu + '%'"
+            (input)="aparencia.alterar({ veu: +$any($event.target).value })"
+        /></label>
+        <button type="button" class="btn sec min" (click)="abrirArquivo()">Trocar imagem</button>
+        <button type="button" class="btn sec min" (click)="aparencia.removerImagem()">Remover</button>
+      </div>
+    }
+    <p class="sub">
+      Escolha uma foto do computador ou do celular. O DayFlow reduz a imagem para no máximo 1920 px.
+      O véu é uma camada da cor do tema por cima dela, para o texto continuar legível. A imagem fica
+      salva na sua conta.
+    </p>
+  </section>
+
+  <footer class="larga barra-acoes">
+    <p class="sub">
+      Cada pessoa escolhe a própria aparência. Ela fica salva na conta e vale no celular e no
+      computador.
+    </p>
+    <button type="button" class="lk-t" (click)="aparencia.restaurarPadrao()">
+      Restaurar o padrão
+    </button>
+  </footer>
+</section>

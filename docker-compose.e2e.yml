@@ -1,0 +1,20 @@
+# Só para testes (job e2e da CI e conferência local). Acrescenta o Mailpit, publica a web na porta do host e
+# desliga o limite por IP: todas as jornadas vêm do mesmo IP. O limite por e-mail continua.
+services:
+  api:
+    depends_on: { mailpit: { condition: service_healthy } }
+    environment:
+      APP_CONTA_LIMITEPORIP: "false"
+      APP_URL_BASE: http://localhost:8089
+      MAIL_HOST: mailpit
+      MAIL_PORTA: "1025"
+      MAIL_USUARIO: ""
+      MAIL_SENHA: ""
+      MAIL_AUTENTICACAO: "false"
+      MAIL_STARTTLS: "false"
+  mailpit:
+    image: axllent/mailpit:v1.33.0
+    ports: ["8029:8025"]
+  web:
+    ports:
+      - "${WEB_PORTA:-8089}:80"

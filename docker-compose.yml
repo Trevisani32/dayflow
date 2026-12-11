@@ -1,0 +1,47 @@
+# O sistema inteiro em containers (banco, API e web), sem portas publicadas no host.
+# Para abrir no navegador e rodar o e2e, some o docker-compose.e2e.yml (veja o README).
+name: dayflow
+services:
+  db:
+    image: postgres:17
+    environment:
+      POSTGRES_DB: ${DB_NAME}
+      POSTGRES_USER: ${DB_USERNAME}
+      POSTGRES_PASSWORD: ${DB_PASSWORD}
+      TZ: America/Sao_Paulo
+      PGTZ: America/Sao_Paulo
+    volumes: [dados_postgres:/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $$POSTGRES_USER -d $$POSTGRES_DB"]
+      interval: 5s
+      timeout: 5s
+      retries: 15
+  api:
+    build: ./api
+    environment:
+      SPRING_PROFILES_ACTIVE: prod
+      DB_URL: jdbc:postgresql://db:5432/${DB_NAME}
+      DB_USERNAME: ${DB_USERNAME}
+      DB_PASSWORD: ${DB_PASSWORD}
+      JWT_SEGREDO: ${JWT_SEGREDO}
+      COOKIE_SEGURO: ${COOKIE_SEGURO}
+      USUARIO_INICIAL_EMAIL: ${USUARIO_INICIAL_EMAIL:-}
+      USUARIO_INICIAL_SENHA: ${USUARIO_INICIAL_SENHA:-}
+      USUARIO_INICIAL_NOME: ${USUARIO_INICIAL_NOME:-}
+      APP_URL_BASE: ${APP_URL_BASE:?defina APP_URL_BASE no .env}
+      APP_EMAIL_REMETENTE: ${APP_EMAIL_REMETENTE:?defina APP_EMAIL_REMETENTE no .env}
+      MAIL_HOST: ${MAIL_HOST:?defina MAIL_HOST no .env}
+      MAIL_PORTA: ${MAIL_PORTA:-587}
+      MAIL_USUARIO: ${MAIL_USUARIO:-}
+      MAIL_SENHA: ${MAIL_SENHA:-}
+      MAIL_AUTENTICACAO: ${MAIL_AUTENTICACAO:-true}
+      MAIL_STARTTLS: ${MAIL_STARTTLS:-true}
+      TZ: America/Sao_Paulo
+      JAVA_TOOL_OPTIONS: -Xmx${API_XMX:-512m}
+    depends_on: { db: { condition: service_healthy } }
+  web:
+    build: ./web
+    environment: { TZ: America/Sao_Paulo }
+    depends_on: { api: { condition: service_started } }
+volumes:
+  dados_postgres:

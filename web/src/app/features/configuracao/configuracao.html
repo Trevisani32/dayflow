@@ -1,0 +1,71 @@
+<section class="grade2 familia">
+  <article class="bloco">
+    <h2>Minha conta</h2>
+    @if (auth.usuario(); as usuario) {
+      <div class="linha pessoa">
+        <span class="av">{{ usuario.nome.charAt(0) }}</span>
+        <div class="txt">
+          <b>{{ usuario.nome }}</b>
+          <small>{{ usuario.email }}</small>
+        </div>
+        <button type="button" class="btn sec min" (click)="abrirTrocarSenha()">
+          Trocar minha senha
+        </button>
+      </div>
+    }
+    <button type="button" class="btn sec" (click)="sair()">
+      <app-icone nome="sair" />Sair da conta
+    </button>
+  </article>
+  <article class="bloco">
+    <h2>Seus espaços</h2>
+    @if (espacos.pessoal(); as pessoal) {
+      <div class="linha">
+        <i class="bolinha" [style.--c]="pessoal.cor"></i>
+        <div class="txt"><b>Pessoal</b><small>Só você</small></div>
+      </div>
+    }
+    @for (trabalho of espacos.trabalhosAtivos(); track trabalho.id) {
+      <div class="linha">
+        <i class="bolinha" [style.--c]="trabalho.cor"></i>
+        <div class="txt"><b>{{ trabalho.nome }}</b><small>Trabalho, só você</small></div>
+        <button
+          type="button"
+          class="btn sec min"
+          [attr.aria-label]="'Editar ' + trabalho.nome"
+          (click)="abrirTrabalho(trabalho.id)"
+        >
+          Editar
+        </button>
+      </div>
+    }
+    @if (espacos.trabalhosArquivados().length) {
+      <details class="arq">
+        <summary>Trabalhos arquivados ({{ espacos.trabalhosArquivados().length }})</summary>
+        @for (trabalho of espacos.trabalhosArquivados(); track trabalho.id) {
+          <div class="linha">
+            <i class="bolinha" [style.--c]="trabalho.cor"></i>
+            <div class="txt">
+              <b>{{ trabalho.nome }}</b><small>Fora das abas e dos formulários</small>
+            </div>
+            <button
+              type="button"
+              class="btn sec min"
+              [attr.aria-label]="'Reativar ' + trabalho.nome"
+              (click)="reativar(trabalho.id, trabalho.nome)"
+            >
+              Reativar
+            </button>
+          </div>
+        }
+      </details>
+    }
+    <button type="button" class="btn sec" (click)="abrirTrabalho()">
+      <app-icone nome="add" />Adicionar trabalho
+    </button>
+    <p class="sub">
+      Cada trabalho tem nome e cor próprios e aparece separado no quadro, no calendário, nos avisos
+      e nas metas.
+    </p>
+  </article>
+</section>

@@ -1,0 +1,11 @@
+<nav class="inferior" aria-label="Navegação" [style.--itens]="navegacao.length">
+  @for (item of navegacao; track item.rota) {
+    <a
+      [routerLink]="item.rota"
+      routerLinkActive="ativo"
+      [routerLinkActiveOptions]="{ exact: item.rota === '/' }"
+      ariaCurrentWhenActive="page"
+      ><app-icone [nome]="item.icone" /><span>{{ item.rotuloCurto ?? item.rotulo }}</span></a
+    >
+  }
+</nav>

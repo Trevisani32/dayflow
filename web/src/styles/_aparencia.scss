@@ -1,0 +1,279 @@
+.ap {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: start;
+  gap: 18px;
+}
+
+.ap .larga {
+  grid-column: 1 / -1;
+}
+
+.ap .bloco p.sub {
+  margin-top: 10px;
+  font-size: 14px;
+}
+
+.opcoes {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.ap .opcoes button {
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+  padding: 14px 8px;
+  border: 2px solid var(--line);
+  border-radius: var(--r2);
+  background: var(--sup2);
+  font-size: 14px;
+  font-weight: 700;
+  transition:
+    border-color 0.2s,
+    transform 0.2s;
+}
+
+.ap .opcoes button:hover {
+  transform: translateY(-2px);
+}
+
+.ap .opcoes button[aria-pressed='true'] {
+  border-color: var(--acc);
+  background: var(--acc-soft);
+}
+
+.opcoes .amostra-r {
+  width: 44px;
+  height: 30px;
+  border: 2px solid currentcolor;
+  opacity: 0.75;
+}
+
+.amostras {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.amostras button,
+.amostras label {
+  position: relative;
+  display: grid;
+  width: 44px;
+  height: 44px;
+  place-items: center;
+  border: 0;
+  border-radius: 50%;
+  background: var(--cor);
+  box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--ink) 22%, transparent);
+  cursor: pointer;
+  transition:
+    transform 0.2s,
+    box-shadow 0.2s;
+}
+
+.amostras button:hover,
+.amostras label:hover {
+  transform: scale(1.12);
+}
+
+.amostras button[aria-pressed='true'] {
+  box-shadow:
+    0 0 0 3px var(--sup),
+    0 0 0 5px var(--cor);
+}
+
+.amostras label {
+  background: conic-gradient(#ff6b3d, #ffcc33, #3fd08f, #2f80ed, #7c5cff, #e0457b, #ff6b3d);
+}
+
+.amostras label input {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.cor-esp {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 0;
+  border-top: 1px solid var(--line);
+}
+
+.cor-esp:first-of-type {
+  border-top: 0;
+}
+
+.cor-esp b {
+  flex: 1;
+  font-weight: 700;
+}
+
+.cor-esp input {
+  width: 52px;
+  height: 36px;
+  padding: 3px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--sup);
+  cursor: pointer;
+}
+
+.fontes {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.fontes button {
+  display: grid;
+  justify-items: start;
+  gap: 4px;
+  padding: 14px 16px;
+  border: 2px solid var(--line);
+  border-radius: var(--r2);
+  background: var(--sup2);
+  text-align: left;
+  transition:
+    border-color 0.2s,
+    transform 0.2s;
+}
+
+.fontes button:hover {
+  transform: translateY(-2px);
+}
+
+.fontes button[aria-pressed='true'] {
+  border-color: var(--acc);
+  background: var(--acc-soft);
+}
+
+.fontes .aa {
+  font-size: 34px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  line-height: 1.05;
+}
+
+.fontes .fn {
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.fontes .fx {
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.fundos {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.fundo-op {
+  display: grid;
+  gap: 8px;
+  padding: 8px 8px 10px;
+  border: 2px solid var(--line);
+  border-radius: var(--r2);
+  background: var(--sup2);
+  font-size: 14px;
+  font-weight: 700;
+  text-align: center;
+  transition:
+    border-color 0.2s,
+    transform 0.2s;
+}
+
+.fundo-op:hover {
+  transform: translateY(-2px);
+}
+
+.fundo-op[aria-pressed='true'] {
+  border-color: var(--acc);
+  background: var(--acc-soft);
+}
+
+.fv {
+  display: grid;
+  height: 84px;
+  place-items: center;
+  border: 1px solid var(--line);
+  border-radius: calc(var(--r2) * 0.7);
+  background: var(--bg);
+  background-position: center;
+  background-size: cover;
+  color: var(--muted);
+}
+
+.f-aurora .fv {
+  background:
+    radial-gradient(
+      80% 90% at 90% 0,
+      color-mix(in oklab, var(--acc) 45%, transparent),
+      transparent 70%
+    ),
+    radial-gradient(
+      70% 80% at 0 10%,
+      color-mix(in oklab, var(--pessoal) 35%, transparent),
+      transparent 70%
+    ),
+    var(--bg);
+}
+
+.f-pontilhado .fv {
+  background:
+    radial-gradient(color-mix(in oklab, var(--ink) 25%, transparent) 1px, transparent 1.5px) 0 0 /
+      10px 10px,
+    var(--bg);
+}
+
+.f-imagem .fv .ic {
+  width: 28px;
+  height: 28px;
+}
+
+.img-ctl {
+  display: flex;
+  align-items: end;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 14px;
+}
+
+.img-ctl .campo {
+  flex: 1 1 220px;
+}
+
+.img-ctl .campo span {
+  display: flex;
+  justify-content: space-between;
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.campo input[type='range'] {
+  min-height: 32px;
+  padding: 0;
+  border: 0;
+  background: none;
+  box-shadow: none;
+  accent-color: var(--acc);
+}
+
+@media (max-width: 959px) {
+  .ap {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 600px) {
+  .opcoes {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}

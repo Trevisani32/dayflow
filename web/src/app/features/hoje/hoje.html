@@ -1,0 +1,68 @@
+<section class="hero">
+  <div>
+    <p class="hero-d">{{ data() }}</p>
+    <h2>{{ cumprimento() }}, {{ primeiroNome() }}</h2>
+    <p class="res">{{ resumo() }}</p>
+    <div class="hero-a">
+      <button type="button" class="btn claro" (click)="paineis.abrirNova()">
+        <app-icone nome="add" />Nova atividade
+      </button>
+    </div>
+  </div>
+  <div class="anel" role="img" [attr.aria-label]="percentual() + '% concluído'">
+    <svg viewBox="0 0 120 120" aria-hidden="true">
+      <circle class="trilha" cx="60" cy="60" r="50" />
+      <circle
+        class="prog"
+        cx="60"
+        cy="60"
+        r="50"
+        pathLength="100"
+        [attr.stroke-dasharray]="percentual().toFixed(1) + ' 100'"
+      />
+    </svg>
+    <div>
+      <b>{{ feitas() }}/{{ total() }}</b
+      ><span>feitas hoje</span>
+    </div>
+  </div>
+</section>
+@if (atividades.estado() === 'erro') {
+  <app-alerta mensagem="Não foi possível carregar as atividades." />
+}
+<div class="bento">
+  <section class="bloco b-6">
+    <h2>
+      Para hoje <small>{{ total() }} {{ total() === 1 ? 'atividade' : 'atividades' }}</small>
+    </h2>
+    @for (atividade of paraHoje(); track atividade.id) {
+      <div class="linha" [style.--c]="cor(atividade)" [style.--on]="sobreCor(atividade)">
+        <button
+          type="button"
+          class="marcar"
+          role="checkbox"
+          [attr.aria-checked]="atividade.coluna === 'FEITO'"
+          [attr.aria-label]="'Concluir: ' + atividade.titulo"
+          (click)="alternar(atividade, $event)"
+        >
+          <span><app-icone nome="check" /></span>
+        </button>
+        <button type="button" class="txt lk" (click)="paineis.abrir(atividade.id)">
+          <b [class.feito-t]="atividade.coluna === 'FEITO'">{{ atividade.titulo }}</b><span
+            class="meta"
+            ><span class="chip"><i></i>{{ nomeDoEspaco(atividade.espacoId) }}</span>
+            @if (atrasada(atividade)) {
+              <span class="atraso">{{ textoAtraso(atividade) }}</span>
+            }
+            @if (atividade.itens.length) {
+              <span>{{ itensFeitos(atividade) }}/{{ atividade.itens.length }} itens</span>
+            }
+          </span>
+        </button>
+      </div>
+    }
+    @if (!paraHoje().length && atividades.estado() === 'pronto') {
+      <p class="vazio">Nada com prazo para hoje.</p>
+    }
+  </section>
+</div>

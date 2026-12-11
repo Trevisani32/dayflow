@@ -1,0 +1,77 @@
+import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { NavigationEnd, Router } from '@angular/router';
+import { Subject } from 'rxjs';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { AparenciaService } from '../../core/aparencia/aparencia.service';
+import { PaineisDeAtividade } from '../../features/atividades/paineis-de-atividade';
+import { Topo } from './topo';
+
+describe('Topo', () => {
+  const eventos = new Subject<unknown>();
+  const router = { url: '/configuracao', events: eventos };
+  const aparencia = { alternarTema: vi.fn() };
+  const paineis = { abrirNova: vi.fn() };
+  let fixture: ComponentFixture<Topo>;
+
+  beforeEach(() => {
+    TestBed.configureTestingModule({
+      imports: [Topo],
+      providers: [
+        { provide: Router, useValue: router },
+        { provide: AparenciaService, useValue: aparencia },
+        { provide: PaineisDeAtividade, useValue: paineis },
+      ],
+    });
+    fixture = TestBed.createComponent(Topo);
+  });
+
+  afterEach(() => {
+    document.documentElement.removeAttribute('data-esc');
+    vi.clearAllMocks();
+  });
+
+  it('acompanha o tema efetivo no rótulo do botão', async () => {
+    document.documentElement.dataset['esc'] = 'dark';
+    await Promise.resolve();
+    fixture.detectChanges();
+    const botao = fixture.nativeElement.querySelectorAll('button.tema')[1] as HTMLButtonElement;
+    expect(botao.getAttribute('aria-label')).toBe('Usar o tema claro');
+
+    delete document.documentElement.dataset['esc'];
+    await Promise.resolve();
+    fixture.detectChanges();
+    expect(botao.getAttribute('aria-label')).toBe('Usar o tema escuro');
+  });
+
+  it('mostra no h1 o título da rota atual', () => {
+    fixture.detectChanges();
+    eventos.next(new NavigationEnd(1, '/aparencia', '/aparencia'));
+    fixture.detectChanges();
+
+    expect((fixture.nativeElement.querySelector('h1') as HTMLElement).textContent?.trim()).toBe(
+      'Aparência',
+    );
+  });
+  it('mostra Atividades como titulo do quadro', () => {
+    fixture.detectChanges();
+    eventos.next(new NavigationEnd(1, '/atividades', '/atividades'));
+    fixture.detectChanges();
+
+    expect(fixture.nativeElement.querySelector('h1')?.textContent?.trim()).toBe('Atividades');
+  });
+
+  it('mantem o seletor em uma atividade aberta pelo parametro', () => {
+    fixture.detectChanges();
+    eventos.next(new NavigationEnd(1, '/atividades?atividade=1', '/atividades?atividade=1'));
+    fixture.detectChanges();
+
+    expect(fixture.nativeElement.querySelector('app-seletor-de-espaco')).not.toBeNull();
+  });
+
+  it('abre uma nova atividade pelo botao + Novo', () => {
+    fixture.detectChanges();
+    (fixture.nativeElement.querySelector('.novo') as HTMLButtonElement).click();
+
+    expect(paineis.abrirNova).toHaveBeenCalledOnce();
+  });
+});

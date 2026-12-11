@@ -1,0 +1,60 @@
+# DayFlow — organização pessoal e do trabalho
+
+[![CI](https://github.com/Trevisani32/dayflow/actions/workflows/ci.yml/badge.svg)](https://github.com/Trevisani32/dayflow/actions/workflows/ci.yml)
+
+Sistema web para organizar a vida pessoal e o trabalho em espaços: o Pessoal e um ou mais trabalhos, cada um com a sua cor. Projeto de portfólio, com dados fictícios e sem instância em produção.
+
+Em construção.
+
+## O que já funciona
+
+- Cadastro com confirmação de e-mail, login e "esqueci a senha"
+- Espaços Pessoal e Trabalho, com vários trabalhos (criar, renomear, arquivar e reativar)
+- Quadro de atividades com arrastar, checklist, etiquetas, prazos e atrasadas destacadas
+- Hoje com as atividades do dia
+- Aparência de cada pessoa: tema claro, escuro ou automático, cores, fonte, cantos e imagem de fundo
+- Busca rápida (Ctrl+K)
+- PWA instalável
+
+As próximas partes são calendário, avisos e checklists, metas e sonhos, finanças e desempenho. Veja as fatias em [produto.md](produto.md).
+
+## Stack
+
+- Java 25, Spring Boot 4.2 e Spring Modulith
+- PostgreSQL 17 com Flyway
+- Angular 21 com Angular Material
+- Vitest, Playwright e Testcontainers
+- Docker e nginx
+
+## Como rodar localmente
+
+Pré-requisitos: JDK 25, Node 22.19+ com npm 11 e Docker.
+
+```bash
+docker compose -f docker-compose.dev.yml up -d --wait
+cd api && ./mvnw spring-boot:run
+cd web && npm ci && npm start
+```
+
+No Windows, use `mvnw.cmd spring-boot:run` e defina `JAVA_HOME` para um JDK 25. Abra `http://localhost:4201` e entre com `dev@dayflow.local` / `senha-de-dev-123`, ou crie uma conta. Os e-mails de desenvolvimento (confirmação e redefinição de senha) chegam ao Mailpit, em `http://localhost:8028`.
+
+## Testes
+
+`cd api && ./mvnw verify` exige Docker. Para a web: `cd web && npm run lint && npm test && npm run build`.
+
+O e2e sobe o sistema inteiro em containers e roda nos tamanhos de desktop e de celular:
+
+```bash
+docker compose -p dayflow-e2e --env-file .env.example -f docker-compose.yml -f docker-compose.e2e.yml up -d --build --wait
+cd web && E2E_URL=http://localhost:8089 E2E_MAILPIT_URL=http://localhost:8029 npx playwright test
+docker compose -p dayflow-e2e --env-file .env.example -f docker-compose.yml -f docker-compose.e2e.yml down -v
+```
+
+## Documentação
+
+- [Produto](produto.md)
+- [Decisões de arquitetura](decisoes/)
+
+## Licença
+
+MIT.

@@ -1,0 +1,188 @@
+<section class="painel">
+  @if (modo() === 'ver') {
+    <header>
+      @if (atividade(); as a) {
+        <div>
+          <span class="chip" [style.--c]="cor()"><i></i>{{ nomeDoEspaco(a.espacoId) }}</span>
+          <h2 id="titulo-painel" tabindex="-1">{{ a.titulo }}</h2>
+        </div>
+      } @else {
+        <h2 id="titulo-painel" tabindex="-1">Atividade</h2>
+      }
+      <button type="button" class="fechar" aria-label="Fechar" (click)="fechar()">
+        <app-icone nome="fechar" />
+      </button>
+    </header>
+    @if (erroCarregamento()) {
+      <app-alerta mensagem="Essa atividade não existe mais." />
+    } @else if (atividade(); as a) {
+      <dl class="dados">
+        <div>
+          <dt>Prazo</dt>
+          <dd>{{ prazo() }}</dd>
+        </div>
+        <div>
+          <dt>Prioridade</dt>
+          <dd>
+            {{ a.prioridade === 'ALTA' ? 'Alta' : a.prioridade === 'MEDIA' ? 'Média' : 'Baixa' }}
+          </dd>
+        </div>
+      </dl>
+      @if (a.descricao) {
+        <p class="descricao">{{ a.descricao }}</p>
+      }
+      @if (a.etiquetas.length) {
+        <p class="meta">
+          @for (etiqueta of a.etiquetas; track etiqueta) {
+            <span class="tag">{{ etiqueta }}</span>
+          }
+        </p>
+      }
+      <h3>Mover para</h3>
+      <div class="seg" role="group" aria-label="Mover para">
+        @for (coluna of colunas; track coluna.chave) {
+          <button
+            type="button"
+            [attr.aria-pressed]="a.coluna === coluna.chave"
+            (click)="mover(coluna.chave, $event.currentTarget)"
+          >
+            {{ coluna.nome }}
+          </button>
+        }
+      </div>
+      <h3>
+        Checklist
+        @if (a.itens.length) {
+          <small>{{ itensFeitos(a) }}/{{ a.itens.length }}</small>
+        }
+      </h3>
+      <app-checklist
+        [itens]="a.itens"
+        [cor]="cor()"
+        (adicionar)="adicionarItem($event)"
+        (marcar)="marcarItem($event)"
+        (remover)="removerItem($event)"
+      />
+      <h3>Espaço</h3>
+      <div class="seg" role="group" aria-label="Espaço">
+        @for (espaco of espacos.ativos(); track espaco.id) {
+          <button
+            type="button"
+            [style.--c]="espaco.cor"
+            [style.--on]="sobreCor(espaco.cor)"
+            [attr.aria-pressed]="a.espacoId === espaco.id"
+            [attr.aria-invalid]="erroDoCampo('espacoId') ? 'true' : null"
+            [attr.aria-describedby]="erroDoCampo('espacoId') ? 'erro-espaco-atividade' : null"
+            (click)="trocarEspaco(espaco.id)"
+          >
+            <i></i>{{ espaco.nome }}
+          </button>
+        }
+      </div>
+      @if (erroDoCampo('espacoId'); as mensagem) {
+        <p id="erro-espaco-atividade" class="erro">{{ mensagem }}</p>
+      }
+      <h3>Mais</h3>
+      @if (confirmando()) {
+        <p>Excluir “{{ a.titulo }}”? Isso não pode ser desfeito.</p>
+        <p class="acoes-d">
+          <button type="button" class="btn sec perigo" (click)="excluir()">Excluir de vez</button>
+          <button type="button" class="btn sec" (click)="cancelarExclusao()">Cancelar</button>
+        </p>
+      } @else {
+        <p class="acoes-d">
+          <button type="button" class="btn sec" (click)="editar()">
+            <app-icone nome="editar" />Editar
+          </button>
+          <button type="button" class="btn sec perigo" (click)="excluir()">
+            <app-icone nome="lixo" />Excluir
+          </button>
+        </p>
+      }
+    }
+    <app-alerta [mensagem]="erro()" />
+  } @else {
+    <header>
+      <h2 id="titulo-painel" tabindex="-1">Editar atividade</h2>
+      <button type="button" class="fechar" aria-label="Fechar" (click)="fechar()">
+        <app-icone nome="fechar" />
+      </button>
+    </header>
+    <form class="f" [formGroup]="formulario" (ngSubmit)="salvar()">
+      <div class="campo">
+        <label for="titulo-atividade">Título</label>
+        <input
+          id="titulo-atividade"
+          maxlength="120"
+          formControlName="titulo"
+          [attr.aria-invalid]="erroDoCampo('titulo') ? 'true' : null"
+          [attr.aria-describedby]="erroDoCampo('titulo') ? 'erro-titulo-atividade' : null"
+        />
+        @if (erroDoCampo('titulo'); as mensagem) {
+          <p id="erro-titulo-atividade" class="erro">{{ mensagem }}</p>
+        }
+      </div>
+      <div class="campo">
+        <label for="descricao-atividade">Descrição</label>
+        <textarea id="descricao-atividade" maxlength="2000" formControlName="descricao"></textarea>
+      </div>
+      <div class="dupla">
+        <div class="campo">
+          <label for="prazo-atividade">Prazo</label>
+          <input
+            id="prazo-atividade"
+            type="date"
+            formControlName="prazo"
+            [attr.aria-invalid]="erroDoCampo('prazo') ? 'true' : null"
+            [attr.aria-describedby]="erroDoCampo('prazo') ? 'erro-prazo-atividade' : null"
+          />
+          @if (erroDoCampo('prazo'); as mensagem) {
+            <p id="erro-prazo-atividade" class="erro">{{ mensagem }}</p>
+          }
+        </div>
+        <div class="campo">
+          <label for="hora-atividade">Hora</label>
+          <input
+            id="hora-atividade"
+            type="time"
+            formControlName="prazoHora"
+            [attr.aria-invalid]="erroDoCampo('prazoHora') ? 'true' : null"
+            [attr.aria-describedby]="erroDoCampo('prazoHora') ? 'erro-hora-atividade' : null"
+          />
+          @if (erroDoCampo('prazoHora'); as mensagem) {
+            <p id="erro-hora-atividade" class="erro">{{ mensagem }}</p>
+          }
+        </div>
+      </div>
+      <div class="campo">
+        <label for="prioridade-atividade">Prioridade</label>
+        <select id="prioridade-atividade" formControlName="prioridade">
+          <option value="BAIXA">Baixa</option>
+          <option value="MEDIA">Média</option>
+          <option value="ALTA">Alta</option>
+        </select>
+      </div>
+      <div class="campo">
+        <label for="etiquetas-atividade">Etiquetas</label>
+        <input
+          id="etiquetas-atividade"
+          aria-describedby="dica-etiquetas"
+          formControlName="etiquetas"
+          [attr.aria-invalid]="erroDoCampo('etiquetas') ? 'true' : null"
+          [attr.aria-describedby]="
+            erroDoCampo('etiquetas') ? 'dica-etiquetas erro-etiquetas-atividade' : 'dica-etiquetas'
+          "
+        />
+        <p id="dica-etiquetas" class="sub">Separe por vírgula.</p>
+        @if (erroDoCampo('etiquetas'); as mensagem) {
+          <p id="erro-etiquetas-atividade" class="erro">{{ mensagem }}</p>
+        }
+      </div>
+      <p class="acoes-d">
+        <button class="btn" type="submit">Salvar</button>
+        <button class="btn sec" type="button" (click)="voltar()">Voltar</button>
+      </p>
+    </form>
+    <app-alerta [mensagem]="erro()" />
+  }
+</section>

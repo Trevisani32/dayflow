@@ -1,0 +1,32 @@
+@use '@angular/material' as mat;
+
+html {
+  @include mat.theme(
+    (
+      color: (
+        theme-type: color-scheme,
+        primary: mat.$orange-palette,
+        tertiary: mat.$violet-palette,
+      ),
+      typography: (
+        plain-family: var(--font),
+        brand-family: var(--titulo),
+      ),
+      density: 0,
+    )
+  );
+  @include mat.dialog-overrides(
+    (
+      container-color: var(--sup),
+      container-shape: var(--r),
+    )
+  );
+  @include mat.snack-bar-overrides(
+    (
+      container-color: var(--ink),
+      supporting-text-color: var(--bg),
+      container-shape: 999px,
+      button-color: var(--acc),
+    )
+  );
+}

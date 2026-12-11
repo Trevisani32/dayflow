@@ -1,0 +1,63 @@
+<section class="paleta">
+  <div class="pal-caixa">
+    <div class="pal-busca">
+      <app-icone nome="busca" />
+      <input
+        #campo
+        type="search"
+        role="combobox"
+        aria-label="Buscar"
+        aria-autocomplete="list"
+        [attr.aria-expanded]="true"
+        aria-controls="resultados-da-busca"
+        [attr.aria-activedescendant]="itens()[ativo()] ? 'resultado-' + ativo() : null"
+        placeholder="Buscar atividades e espaços ou ir para uma tela"
+        [ngModel]="busca.termo()"
+        (ngModelChange)="buscar($event)"
+      />
+    </div>
+    <p class="vo" aria-live="polite">{{ itens().length }} resultados</p>
+    <div id="resultados-da-busca" class="pal-lista" role="listbox">
+      @let encontrados = itens();
+      @if (!encontrados.length && busca.termo()) {
+        <p class="sub">Nada encontrado para “{{ busca.termo() }}”.</p>
+      }
+      @for (grupo of grupos(); track grupo.grupo) {
+        <h3 role="presentation">
+          {{
+            grupo.grupo === 'encontrados'
+              ? 'Encontrados'
+              : grupo.grupo === 'acoes'
+                ? 'Ações'
+                : 'Telas'
+          }}
+        </h3>
+        @for (item of grupo.itens; track item.id; let indice = $index) {
+          @let posicao = encontrados.indexOf(item);
+          <button
+            type="button"
+            class="pal-it"
+            role="option"
+            [id]="'resultado-' + posicao"
+            [attr.aria-selected]="ativo() === posicao"
+            (click)="executar(item)"
+          >
+            <app-icone [nome]="item.icone" />
+            <span class="resultado">
+              @if (item.cor) {
+                <i class="bolinha" [style.--c]="item.cor"></i>
+              }
+              <span class="resultado-texto"
+                ><span>{{ item.titulo }}</span
+                >@if (item.detalhe) {
+                  <small>{{ item.detalhe }}</small>
+                }</span
+              >
+            </span>
+          </button>
+        }
+      }
+    </div>
+    <footer class="pal-pe">↑↓ para navegar · Enter para abrir · Esc para fechar</footer>
+  </div>
+</section>

@@ -1,0 +1,109 @@
+<main id="palco">
+  <section class="vitrine" aria-hidden="true">
+    <div class="marca">
+      <svg viewBox="0 0 32 32" aria-hidden="true">
+        <path fill="#7c5cff" d="M5 23c0-9 5-15 13-17-1 9-5 15-13 17Z" />
+        <path fill="#0f9b8e" d="M13 26c1-9 7-14 14-14-1 8-5 13-14 14Z" />
+        <path fill="#ff6b3d" d="M11 12c4-5 9-6 14-5-3 6-7 8-14 5Z" />
+      </svg>
+      <span>DayFlow</span>
+    </div>
+    <div class="cena"><div class="cena-in" [style.--rx]="rx()" [style.--ry]="ry()">
+      <div class="cv cv-capa">
+        <div><small class="data-v">{{ data() }}</small><b><span class="saud-v">{{ saudacaoAgora() }}</span><span class="nome-v">{{ nomeNaVitrine() }}</span></b></div>
+        <span class="mini-anel"><svg viewBox="0 0 46 46"><circle class="t" cx="23" cy="23" r="19" /><circle class="v" cx="23" cy="23" r="19" pathLength="100" style="stroke-dasharray:67 100" transform="rotate(-90 23 23)" /></svg><i>2/3</i></span>
+      </div>
+      <div class="cv cv-meta">
+        <span class="mini-anel meta"><svg viewBox="0 0 46 46"><circle class="t" cx="23" cy="23" r="19" /><circle class="v" cx="23" cy="23" r="19" pathLength="100" style="stroke-dasharray:41 100" transform="rotate(-90 23 23)" /></svg><i>41%</i></span>
+        <div><b>Viagem de férias</b><small><i class="pt" style="--c:var(--pessoal)"></i>Pessoal</small></div>
+      </div>
+      <div class="cv cv-tarefa">
+        <span class="chk"><svg viewBox="0 0 24 24"><path [attr.d]="IC.ok" /></svg></span>
+        <div><b>Revisar a proposta do cliente</b><small><i class="pt" style="--c:var(--trab)"></i>Trabalho · hoje</small></div>
+      </div>
+      <div class="cv cv-evento">
+        <span class="hr">10:00</span>
+        <div><b>Reunião de planejamento</b><small><i class="pt" style="--c:var(--trab)"></i>Trabalho · Sala 2</small></div>
+      </div>
+      <div class="cv cv-aviso"><b>Pagar a internet</b><small><i class="pt" style="--c:var(--pessoal)"></i>Pessoal · vence amanhã</small></div>
+    </div></div>
+    <div class="vit-txt">
+      <h2>Seu dia inteiro, num lugar só.</h2>
+      <p>Pessoal e trabalho separados, e juntos no Hoje quando você quiser.</p>
+    </div>
+  </section>
+
+  <div class="lado-form">
+    <div class="cartao" #cartao>
+      <div class="abas" id="abas" role="group" aria-label="Entrar ou criar conta" [hidden]="!comAbas()" [style.--i]="alvo() === 'cadastro' ? 1 : 0">
+        <button type="button" [attr.aria-pressed]="alvo() === 'entrar'" (click)="irPara('entrar')">Entrar</button>
+        <button type="button" [attr.aria-pressed]="alvo() === 'cadastro'" (click)="irPara('cadastro')">Criar conta</button>
+      </div>
+      <div id="cartao-corpo"><div id="tela">
+        @switch (tela()) {
+          @case ('entrar') {
+            <h1 tabindex="-1">Que bom te ver</h1>
+            <p class="lead">Entre para ver o seu dia.</p>
+            <form id="f" novalidate (submit)="enviar($event, 'entrar')">
+              @if (naoConfirmado()) {
+                <div class="caixa-aviso" role="alert"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path [attr.d]="IC.carta" /></svg><div><b>Confirme seu e-mail para entrar.</b><span>Mandamos o link para {{ email() }} quando você criou a conta.</span><button type="button" class="lk" (click)="reenviarLink()">Reenviar o link</button></div></div>
+              }
+              <div class="erro-geral" role="alert" [hidden]="!erroGeral()"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path [attr.d]="IC.alerta" /></svg><span>{{ erroGeral() }}</span></div>
+              <div class="campo" data-campo="email" [class.invalido]="!!erros().email" [class.valido]="!!validos().email">
+                <input id="email" name="email" type="email" autocomplete="email" placeholder=" " aria-describedby="email-msg" inputmode="email" autocapitalize="none" spellcheck="false" [attr.aria-invalid]="erros().email ? 'true' : 'false'" [value]="email()" (input)="aoDigitar('email', $event)" (blur)="aoSair('email', $event)" />
+                <label for="email">E-mail</label><span class="certo" aria-hidden="true"><svg class="ic" viewBox="0 0 24 24"><path [attr.d]="IC.ok" /></svg></span><p class="msg" id="email-msg" aria-live="polite">@if (erros().email) {{{erros().email}}} @else if (sugestao()) {Você quis dizer <button type="button" class="lk sugestao" (click)="usarSugestao()">{{ sugestao() }}</button>?}</p>
+              </div>
+              <div class="campo tem-olho" data-campo="senha" [class.invalido]="!!erros().senha">
+                <input id="senha" name="senha" [type]="mostrarSenha() ? 'text' : 'password'" autocomplete="current-password" placeholder=" " aria-describedby="senha-msg" [attr.aria-invalid]="erros().senha ? 'true' : 'false'" [value]="senha()" (input)="aoDigitar('senha', $event)" (blur)="aoSair('senha', $event)" (keyup)="atualizarCaps($event)" />
+                <label for="senha">Senha</label><button type="button" class="olho" [attr.aria-label]="mostrarSenha() ? 'Esconder a senha' : 'Mostrar a senha'" [attr.aria-pressed]="mostrarSenha()" (click)="alternarSenha($event)"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path [attr.d]="mostrarSenha() ? IC['olho-fechado'] : IC.olho" /></svg></button><p class="msg" id="senha-msg" aria-live="polite">@if (erros().senha) {{{erros().senha}}}</p>
+              </div>
+              <div class="linha-mini"><span class="caps" [hidden]="!caps()"><svg class="ic p" viewBox="0 0 24 24" aria-hidden="true"><path [attr.d]="IC['caps-lock']" /></svg>Caps Lock ligado</span><button type="button" class="lk" (click)="irPara('esqueci')">Esqueci a senha</button></div>
+              <button class="btn acc grande" type="submit" [class.carregando]="carregando()" [disabled]="carregando()" [attr.aria-busy]="carregando() ? 'true' : null"><span class="t">Entrar</span><span class="gira" aria-hidden="true"></span><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path [attr.d]="IC.seta" /></svg></button>
+            </form>
+          }
+          @case ('cadastro') {
+            <h1 tabindex="-1">Crie sua conta</h1>
+            <p class="lead">Pessoal e trabalho, cada um no seu lugar. Leva menos de um minuto.</p>
+            <form id="f" novalidate (submit)="enviar($event, 'cadastro')">
+              <div class="erro-geral" role="alert" [hidden]="!erroGeral()"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path [attr.d]="IC.alerta" /></svg><span>{{ erroGeral() }}</span></div>
+              <div class="campo" data-campo="nome" [class.invalido]="!!erros().nome" [class.valido]="!!validos().nome"><input id="nome" name="nome" autocomplete="name" placeholder=" " aria-describedby="nome-msg" [attr.aria-invalid]="erros().nome ? 'true' : 'false'" [value]="nome()" (input)="aoDigitar('nome', $event)" (blur)="aoSair('nome', $event)" /><label for="nome">Seu nome</label><span class="certo" aria-hidden="true"><svg class="ic" viewBox="0 0 24 24"><path [attr.d]="IC.ok" /></svg></span><p class="msg" id="nome-msg" aria-live="polite">@if (erros().nome) {{{erros().nome}}}</p></div>
+              <div class="campo" data-campo="email" [class.invalido]="!!erros().email" [class.valido]="!!validos().email"><input id="email" name="email" type="email" autocomplete="email" placeholder=" " aria-describedby="email-msg" inputmode="email" autocapitalize="none" spellcheck="false" [attr.aria-invalid]="erros().email ? 'true' : 'false'" [value]="email()" (input)="aoDigitar('email', $event)" (blur)="aoSair('email', $event)" /><label for="email">E-mail</label><span class="certo" aria-hidden="true"><svg class="ic" viewBox="0 0 24 24"><path [attr.d]="IC.ok" /></svg></span><p class="msg" id="email-msg" aria-live="polite">@if (erros().email) {{{erros().email}}} @else if (sugestao()) {Você quis dizer <button type="button" class="lk sugestao" (click)="usarSugestao()">{{ sugestao() }}</button>?}</p></div>
+              <div class="campo tem-olho" data-campo="senha" [class.invalido]="!!erros().senha"><input id="senha" name="senha" [type]="mostrarSenha() ? 'text' : 'password'" autocomplete="new-password" placeholder=" " aria-describedby="senha-msg" [attr.aria-invalid]="erros().senha ? 'true' : 'false'" [value]="senha()" (input)="aoDigitar('senha', $event)" (blur)="aoSair('senha', $event)" /><label for="senha">Crie uma senha</label><button type="button" class="olho" [attr.aria-label]="mostrarSenha() ? 'Esconder a senha' : 'Mostrar a senha'" [attr.aria-pressed]="mostrarSenha()" (click)="alternarSenha($event)"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path [attr.d]="mostrarSenha() ? IC['olho-fechado'] : IC.olho" /></svg></button><p class="msg" id="senha-msg" aria-live="polite">@if (erros().senha) {{{erros().senha}}}</p></div>
+              <div class="medidor" [attr.data-n]="forca().n"><div class="barras" aria-hidden="true"><i></i><i></i><i></i><i></i></div><p><span class="regra" [class.ok]="forca().regraOk"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path [attr.d]="IC.ok" /></svg>Pelo menos 10 caracteres</span><b class="forca" aria-live="polite">{{ forca().rotulo }}</b></p></div>
+              <button class="btn acc grande" type="submit" [class.carregando]="carregando()" [disabled]="carregando()" [attr.aria-busy]="carregando() ? 'true' : null"><span class="t">Criar conta</span><span class="gira" aria-hidden="true"></span><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path [attr.d]="IC.seta" /></svg></button>
+              <p class="miudo">Depois, é só confirmar o e-mail pelo link que vamos mandar.</p>
+            </form>
+          }
+          @case ('esqueci') {
+            <button type="button" class="voltar" (click)="irPara('entrar')"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path [attr.d]="IC.voltar" /></svg>Voltar</button>
+            <h1 tabindex="-1">Esqueceu a senha?</h1>
+            <p class="lead">Informe o e-mail da sua conta. Mandamos um link para você criar uma senha nova.</p>
+            <form id="f" novalidate (submit)="enviar($event, 'esqueci')">
+              <div class="erro-geral" role="alert" [hidden]="!erroGeral()"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path [attr.d]="IC.alerta" /></svg><span>{{ erroGeral() }}</span></div>
+              <div class="campo" data-campo="email" [class.invalido]="!!erros().email" [class.valido]="!!validos().email"><input id="email" name="email" type="email" autocomplete="email" placeholder=" " aria-describedby="email-msg" inputmode="email" autocapitalize="none" spellcheck="false" [attr.aria-invalid]="erros().email ? 'true' : 'false'" [value]="email()" (input)="aoDigitar('email', $event)" (blur)="aoSair('email', $event)" /><label for="email">E-mail</label><span class="certo" aria-hidden="true"><svg class="ic" viewBox="0 0 24 24"><path [attr.d]="IC.ok" /></svg></span><p class="msg" id="email-msg" aria-live="polite">@if (erros().email) {{{erros().email}}} @else if (sugestao()) {Você quis dizer <button type="button" class="lk sugestao" (click)="usarSugestao()">{{ sugestao() }}</button>?}</p></div>
+              <button class="btn acc grande" type="submit" [class.carregando]="carregando()" [disabled]="carregando()" [attr.aria-busy]="carregando() ? 'true' : null"><span class="t">Enviar o link</span><span class="gira" aria-hidden="true"></span><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path [attr.d]="IC.seta" /></svg></button>
+            </form>
+          }
+          @case ('enviado-cadastro') {
+            <div class="icone-grande carta" aria-hidden="true"><svg class="ic" viewBox="0 0 24 24"><path [attr.d]="IC.carta" /></svg></div><h1 tabindex="-1">Confira o seu e-mail</h1><p class="lead">Mandamos um link para <b>{{ email() || 'o seu e-mail' }}</b>. Abra o link em até 24 horas para confirmar o e-mail e entrar.</p><p class="miudo">Não chegou? Confira o spam ou <button type="button" class="lk" [disabled]="reenvioEmSegundos() > 0" (click)="reenviarLink()">{{ reenvioEmSegundos() > 0 ? 'reenviar em ' + reenvioEmSegundos() + ' s' : 'reenviar o link' }}</button>.</p><div class="acoes"><button type="button" class="lk" (click)="irPara('cadastro')">Usar outro e-mail</button></div>
+          }
+          @case ('enviado-senha') {
+            <div class="icone-grande carta" aria-hidden="true"><svg class="ic" viewBox="0 0 24 24"><path [attr.d]="IC.carta" /></svg></div><h1 tabindex="-1">Confira o seu e-mail</h1><p class="lead">Se existir uma conta com <b>{{ email() || 'esse e-mail' }}</b>, o link chega em alguns minutos. Ele vale 30 minutos.</p><p class="miudo">Não chegou? Confira o spam ou <button type="button" class="lk" [disabled]="reenvioEmSegundos() > 0" (click)="reenviarLink()">{{ reenvioEmSegundos() > 0 ? 'reenviar em ' + reenvioEmSegundos() + ' s' : 'reenviar o link' }}</button>.</p><div class="acoes"><button type="button" class="lk" (click)="irPara('entrar')">Voltar para o Entrar</button></div>
+          }
+          @case ('confirmando') { <h1 tabindex="-1" class="vo">Confirmando o seu e-mail</h1><p class="lead" role="status">Confirmando o seu e-mail…</p> }
+          @case ('conferindo') { <h1 tabindex="-1" class="vo">Abrindo o link</h1><p class="lead" role="status">Abrindo o link…</p> }
+          @case ('confirmado') { <div class="icone-grande ok" aria-hidden="true"><svg class="ic" viewBox="0 0 24 24"><path [attr.d]="IC.ok" /></svg></div><h1 tabindex="-1">E-mail confirmado</h1><p class="lead">Sua conta está pronta. Agora é só entrar.</p><button type="button" class="btn acc grande" (click)="irPara('entrar')"><span class="t">Entrar</span><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path [attr.d]="IC.seta" /></svg></button> }
+          @case ('nova-senha') {
+            <h1 tabindex="-1">Crie uma senha nova</h1><p class="lead">Para a conta <b>{{ email() }}</b>.</p>
+            <form id="f" novalidate (submit)="enviar($event, 'nova-senha')"><input type="email" name="username" autocomplete="username" [value]="email()" readonly style="display:none" /><div class="erro-geral" role="alert" [hidden]="!erroGeral()"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path [attr.d]="IC.alerta" /></svg><span>{{ erroGeral() }}</span></div><div class="campo tem-olho" data-campo="senha" [class.invalido]="!!erros().senha"><input id="senha" name="senha" [type]="mostrarSenha() ? 'text' : 'password'" autocomplete="new-password" placeholder=" " aria-describedby="senha-msg" [attr.aria-invalid]="erros().senha ? 'true' : 'false'" [value]="senha()" (input)="aoDigitar('senha', $event)" (blur)="aoSair('senha', $event)" /><label for="senha">Senha nova</label><button type="button" class="olho" [attr.aria-label]="mostrarSenha() ? 'Esconder a senha' : 'Mostrar a senha'" [attr.aria-pressed]="mostrarSenha()" (click)="alternarSenha($event)"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path [attr.d]="mostrarSenha() ? IC['olho-fechado'] : IC.olho" /></svg></button><p class="msg" id="senha-msg" aria-live="polite">@if (erros().senha) {{{erros().senha}}}</p></div><div class="medidor" [attr.data-n]="forca().n"><div class="barras" aria-hidden="true"><i></i><i></i><i></i><i></i></div><p><span class="regra" [class.ok]="forca().regraOk"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path [attr.d]="IC.ok" /></svg>Pelo menos 10 caracteres</span><b class="forca" aria-live="polite">{{ forca().rotulo }}</b></p></div><button class="btn acc grande" type="submit" [class.carregando]="carregando()" [disabled]="carregando()" [attr.aria-busy]="carregando() ? 'true' : null"><span class="t">Salvar a senha nova</span><span class="gira" aria-hidden="true"></span><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path [attr.d]="IC.seta" /></svg></button></form>
+          }
+          @case ('senha-alterada') { <div class="icone-grande ok" aria-hidden="true"><svg class="ic" viewBox="0 0 24 24"><path [attr.d]="IC.ok" /></svg></div><h1 tabindex="-1">Senha alterada</h1><p class="lead">Por segurança, encerramos as sessões abertas nos outros aparelhos.</p><button type="button" class="btn acc grande" (click)="irPara('entrar')"><span class="t">Entrar</span><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path [attr.d]="IC.seta" /></svg></button> }
+          @case ('falha') { <div class="icone-grande alerta" aria-hidden="true"><svg class="ic" viewBox="0 0 24 24"><path [attr.d]="IC.alerta" /></svg></div><h1 tabindex="-1">Não deu para abrir o link</h1><p class="lead">Confira a sua conexão e abra o link do e-mail de novo.</p><div class="acoes"><button type="button" class="lk" (click)="irPara('entrar')">Voltar para o Entrar</button></div> }
+          @default { <div class="icone-grande alerta" aria-hidden="true"><svg class="ic" viewBox="0 0 24 24"><path [attr.d]="IC.alerta" /></svg></div><h1 tabindex="-1">Este link não vale mais</h1><p class="lead">Ele expirou ou já foi usado. Peça outro para continuar.</p><div class="acoes"><button type="button" class="btn acc grande" (click)="irPara('esqueci')"><span class="t">Pedir outro link</span><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path [attr.d]="IC.seta" /></svg></button><button type="button" class="lk" (click)="irPara('entrar')">Voltar para o Entrar</button></div> }
+        }
+      </div></div>
+    </div>
+  </div>
+</main>
+<div id="toast" role="status" aria-live="polite" [class.ver]="toastVisivel()">{{ toastTexto() }}</div>
+<router-outlet />

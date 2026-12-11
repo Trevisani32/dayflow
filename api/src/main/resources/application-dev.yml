@@ -1,0 +1,29 @@
+spring:
+  datasource:
+    url: jdbc:postgresql://localhost:5434/dayflow_dev
+    username: postgres
+    password: postgres
+  mail:
+    host: localhost
+    port: 1027
+server:
+  port: 8081
+app:
+  jwt:
+    segredo: segredo-de-dev-do-dayflow-com-mais-de-32-bytes
+  renovacao:
+    cookie-seguro: false
+  usuario-inicial:
+    email: dev@dayflow.local
+    senha: senha-de-dev-123
+    nome: Dev
+  conta:
+    url-base: http://localhost:4201
+    limite-por-ip: false
+  email:
+    remetente: nao-responda@dayflow.local
+springdoc:
+  api-docs:
+    enabled: true
+  swagger-ui:
+    enabled: true
