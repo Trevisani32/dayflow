@@ -13,6 +13,9 @@ import { GrupoDaAgenda, ItemDoCalendario, itensDoPeriodo } from '../../core/cale
 import { AuthService } from '../../core/auth/auth.service';
 import { sobreCor } from '../../core/aparencia/contraste';
 import { AtividadesService } from '../../core/atividades/atividades.service';
+import { AvisosService } from '../../core/avisos/avisos.service';
+import { ordenarAvisos, vigente } from '../../core/avisos/datas-do-aviso';
+import { chaveDosIds } from '../../core/calendario/eventos.service';
 import { Atividade } from '../../core/atividades/atividade';
 import {
   atrasada,
@@ -34,10 +37,12 @@ import { Alerta } from '../../shared/alerta/alerta';
 import { Agenda } from '../../shared/agenda/agenda';
 import { PaineisDeAtividade } from '../atividades/paineis-de-atividade';
 import { PaineisDeEvento } from '../calendario/paineis-de-evento';
+import { PaineisDeAviso } from '../avisos/paineis-de-aviso';
+import { Nota } from '../../shared/nota/nota';
 
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [Agenda, Alerta, Icone, RouterLink],
+  imports: [Agenda, Alerta, Icone, Nota, RouterLink],
   templateUrl: './hoje.html',
   styleUrl: './hoje.scss',
 })
@@ -46,8 +51,10 @@ export class Hoje {
   private readonly relogio = inject(Relogio);
   readonly atividades = inject(AtividadesService);
   readonly eventos = inject(EventosService);
+  readonly avisos = inject(AvisosService);
   readonly paineis = inject(PaineisDeAtividade);
   readonly paineisDeEvento = inject(PaineisDeEvento);
+  readonly paineisDeAviso = inject(PaineisDeAviso);
   private readonly confete = inject(Confete);
   private readonly aviso = inject(AvisoRapido);
   readonly selecao = inject(SelecaoDeEspaco);
@@ -92,6 +99,18 @@ export class Hoje {
       this.eventos.estado() === 'pronto' &&
       this.eventos.janelaCarregada() === chaveDaJanela(ids, this.hoje(), somarDias(this.hoje(), 6))
     );
+  });
+  readonly fixados = computed(() => {
+    const ids = this.selecao.idsSelecionados() ?? [];
+    return ordenarAvisos(
+      this.avisos
+        .avisos()
+        .filter((aviso) => aviso.fixado && ids.includes(aviso.espacoId) && vigente(aviso, this.hoje())),
+    );
+  });
+  readonly avisosProntos = computed(() => {
+    const ids = this.selecao.idsSelecionados() ?? [];
+    return this.avisos.estado() === 'pronto' && this.avisos.idsCarregados() === chaveDosIds(ids);
   });
   readonly resumo = computed(() => {
     const pendentes = this.pendentes();
@@ -141,6 +160,10 @@ export class Hoje {
     effect(() => {
       const ids = this.selecao.idsSelecionados();
       if (ids?.length) untracked(() => void this.atividades.carregar(ids));
+    });
+    effect(() => {
+      const ids = this.selecao.idsSelecionados();
+      if (ids?.length) untracked(() => void this.avisos.carregar(ids));
     });
     effect(() => {
       const ids = this.selecao.idsSelecionados();

@@ -1,0 +1,11 @@
+<article [class]="'nota-p ' + nomeDaCor()" [style.--rot]="rotacao()" [style.--c]="cor()">
+  @if (aviso().fixado) { <span class="alfinete" title="Fixado"></span> }
+  <span class="chip"><i></i>{{ nomeDoEspaco() }}</span>
+  <p>{{ aviso().texto }}</p>
+  <footer>
+    <span>{{ quando() }}</span>
+    @if (aviso().validade; as validade) { <span>{{ validadeEmTexto(validade) }}</span> }
+    <button type="button" class="fixar" [attr.aria-pressed]="aviso().fixado" (click)="fixar.emit(!aviso().fixado)">{{ aviso().fixado ? 'Desafixar' : 'Fixar' }}</button>
+    <button type="button" class="fixar" aria-label="Editar o aviso" (click)="editar.emit()">Editar</button>
+  </footer>
+</article>

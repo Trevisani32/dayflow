@@ -1,10 +1,14 @@
 <div [style.--c]="cor()" [style.--on]="sobreCor()">
   @for (item of itens(); track item.id) {
-    <div class="item-l">
+    <div class="item-l" [attr.data-item]="reordenar() ? item.id : null">
       <label class="item">
         <input type="checkbox" [checked]="item.feito" (change)="aoMarcar(item, $event)" />
         <span>{{ item.texto }}</span>
       </label>
+  @if (reordenar()) {
+    <button type="button" class="lk-t" data-mover="subir" [disabled]="$first" [attr.aria-label]="'Subir ' + item.texto" (click)="subir($index)">Subir</button>
+        <button type="button" class="lk-t" data-mover="descer" [disabled]="$last" [attr.aria-label]="'Descer ' + item.texto" (click)="descer($index)">Descer</button>
+      }
       <button
         type="button"
         class="x"
@@ -16,8 +20,8 @@
     </div>
   }
   <form class="rapido" (submit)="$event.preventDefault(); aoAdicionar(campo.value)">
-    <label class="vo" for="novo-item">Novo item do checklist</label>
-    <input #campo id="novo-item" maxlength="200" placeholder="Novo item" />
+    <label class="vo" [attr.for]="idDoCampo()">{{ rotuloDoCampo() }}</label>
+    <input #campo [id]="idDoCampo()" maxlength="200" placeholder="Novo item" />
     <button type="submit" class="btn min sec">Adicionar</button>
   </form>
 </div>

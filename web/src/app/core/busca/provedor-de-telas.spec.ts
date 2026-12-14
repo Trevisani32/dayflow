@@ -20,4 +20,6 @@ describe('ProvedorDeTelas', () => {
     const itens = await firstValueFrom(TestBed.inject(ProvedorDeTelas).itens('agenda'));
     expect(itens.map((item) => item.titulo)).toContain('Ir para Calendário');
   });
+  it('acha Avisos por mural', async () => { const itens = await firstValueFrom(TestBed.inject(ProvedorDeTelas).itens('mural')); expect(itens.map((item) => item.titulo)).toContain('Ir para Avisos'); });
+  it('acha Checklists por compras', async () => { const itens = await firstValueFrom(TestBed.inject(ProvedorDeTelas).itens('compras')); expect(itens.map((item) => item.titulo)).toContain('Ir para Checklists'); });
 });

@@ -50,6 +50,22 @@ describe('transiÃ§Ãµes de rota', () => {
     expect(skipTransition).not.toHaveBeenCalled();
   });
 
+  it('pula a transicao quando um dialogo esta aberto ou fechando durante a navegacao', () => {
+    const shell: Route = { path: '' };
+    const hoje: Route = { path: '' };
+    const atividades: Route = { path: 'atividades' };
+    const skipTransition = vi.fn();
+
+    pularTransicaoDaRota(
+      { skipTransition },
+      snapshot([{ config: shell }, { config: hoje }]),
+      snapshot([{ config: shell }, { config: atividades }]),
+      true,
+    );
+
+    expect(skipTransition).toHaveBeenCalledOnce();
+  });
+
   it('continua pulando entre telas de acesso', () => {
     const acesso: Route = { path: '' };
     const entrar: Route = { path: 'entrar' };

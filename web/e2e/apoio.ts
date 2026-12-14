@@ -237,6 +237,97 @@ export async function painelDoEventoPronto(
   return painel;
 }
 
+export async function criarTrabalho(page: Page, nomeDoTrabalho: string): Promise<void> {
+  await page.goto('/configuracao');
+  await page.getByRole('button', { name: 'Adicionar trabalho', exact: true }).click();
+  const painel = await painelDoTrabalhoPronto(page, 'Novo trabalho');
+  await painel.getByLabel('Nome', { exact: true }).fill(nomeDoTrabalho);
+  await painel.getByRole('button', { name: 'Criar trabalho', exact: true }).click();
+}
+
+export async function painelDoAvisoPronto(
+  page: Page,
+  titulo: 'Novo aviso' | 'Editar aviso' = 'Novo aviso',
+): Promise<Locator> {
+  const painel = page.getByRole('dialog', { name: titulo, exact: true });
+  if (titulo === 'Novo aviso') {
+    await expect(painel.getByRole('radio', { name: 'amarelo', exact: true })).toBeChecked();
+    await expect(painel.getByRole('heading', { name: titulo, exact: true })).toBeFocused();
+  } else await expect(painel.getByLabel('Recado', { exact: true })).not.toHaveValue('');
+  return painel;
+}
+
+export async function criarAviso(
+  page: Page,
+  dados: {
+    readonly texto: string;
+    readonly espaco?: string;
+    readonly validade?: string;
+    readonly cor?: 'amarelo' | 'rosa' | 'azul' | 'verde';
+    readonly fixado?: boolean;
+  },
+): Promise<number> {
+  const criar = await abrirCriar(page);
+  await criar.getByRole('button', { name: /^Aviso/ }).click();
+  const painel = await painelDoAvisoPronto(page);
+  await painel.getByLabel('Recado', { exact: true }).fill(dados.texto);
+  if (dados.espaco) await painel.getByLabel('Espaço', { exact: true }).selectOption({ label: dados.espaco });
+  if (dados.validade) await painel.locator('input[type=date]').fill(dados.validade);
+  if (dados.cor) await painel.getByRole('radio', { name: dados.cor, exact: true }).check();
+  if (dados.fixado) await painel.getByLabel('Fixar no topo e no Hoje', { exact: true }).check();
+  const criada = page.waitForResponse((resposta) =>
+    resposta.request().method() === 'POST' && resposta.url().endsWith('/api/avisos') && resposta.status() === 201,
+  );
+  await painel.getByRole('button', { name: 'Publicar aviso', exact: true }).click();
+  const resposta = await criada;
+  await expect(page.locator('.aviso-rapido').last()).toContainText('Aviso publicado.');
+  await expect(painel).toHaveCount(0);
+  return Number((await resposta.json() as { id: number }).id);
+}
+
+export async function painelDaListaPronto(
+  page: Page,
+  titulo: 'Nova lista' | 'Editar lista' = 'Nova lista',
+): Promise<Locator> {
+  const painel = page.getByRole('dialog', { name: titulo, exact: true });
+  if (titulo === 'Nova lista') await expect(painel.getByRole('heading', { name: titulo, exact: true })).toBeFocused();
+  else await expect(painel.getByLabel('Nome', { exact: true })).not.toHaveValue('');
+  return painel;
+}
+
+export async function criarLista(
+  page: Page,
+  dados: { readonly nome: string; readonly espaco?: string; readonly itens?: readonly string[] },
+): Promise<number> {
+  const criar = await abrirCriar(page);
+  await criar.getByRole('button', { name: /^Checklist/ }).click();
+  const painel = await painelDaListaPronto(page);
+  await painel.getByLabel('Nome', { exact: true }).fill(dados.nome);
+  if (dados.espaco) await painel.getByLabel('Espaço', { exact: true }).selectOption({ label: dados.espaco });
+  if (dados.itens) await painel.getByLabel('Itens, um por linha (opcional)', { exact: true }).fill(dados.itens.join('\n'));
+  const criada = page.waitForResponse((resposta) =>
+    resposta.request().method() === 'POST' && resposta.url().endsWith('/api/listas') && resposta.status() === 201,
+  );
+  await painel.getByRole('button', { name: 'Criar lista', exact: true }).click();
+  const resposta = await criada;
+  await expect(page.locator('.aviso-rapido').last()).toContainText('Lista criada.');
+  await expect(painel).toHaveCount(0);
+  return Number((await resposta.json() as { id: number }).id);
+}
+
+export function respostaDosAvisos(page: Page): Promise<Response> {
+  return page.waitForResponse((resposta) => new URL(resposta.url()).pathname === '/api/avisos' && resposta.request().method() === 'GET' && resposta.status() === 200);
+}
+
+export function respostaDasListas(page: Page): Promise<Response> {
+  return page.waitForResponse((resposta) => new URL(resposta.url()).pathname === '/api/listas' && resposta.request().method() === 'GET' && resposta.status() === 200);
+}
+
+export function nota(page: Page, texto: string): Locator {
+  const textoExato = new RegExp(`^${texto.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}$`);
+  return page.locator('article.nota-p').filter({ has: page.locator('p', { hasText: textoExato }) });
+}
+
 export async function criarEvento(
   page: Page,
   dados: {

@@ -1,0 +1,43 @@
+<section class="painel">
+  <header>
+    <h2 id="titulo-painel" tabindex="-1">{{ editando ? 'Editar lista' : 'Nova lista' }}</h2>
+    <button type="button" class="fechar" aria-label="Fechar" (click)="fechar()"><app-icone nome="fechar" /></button>
+  </header>
+  @if (erroCarregamento()) {
+    <app-alerta mensagem="Essa lista não existe mais." />
+  } @else if (!editando || lista()) {
+    <form class="f" [formGroup]="formulario" (ngSubmit)="salvar()">
+      <div class="campo">
+        <label for="nome-lista">Nome</label>
+        <input id="nome-lista" maxlength="60" placeholder="Compras do mês" formControlName="nome" [attr.aria-invalid]="erroDoNome() ? 'true' : null" [attr.aria-describedby]="erroDoNome() ? 'erro-nome-lista' : null" />
+        @if (erroDoNome(); as mensagem) { <p id="erro-nome-lista" class="erro">{{ mensagem }}</p> }
+      </div>
+      <div class="campo">
+        <label for="espaco-lista">Espaço</label>
+        <select id="espaco-lista" formControlName="espacoId" [attr.aria-invalid]="erroDoCampo('espacoId') ? 'true' : null" [attr.aria-describedby]="erroDoCampo('espacoId') ? 'erro-espaco-lista' : null">
+          @if (espacos.pessoal(); as pessoal) { <option [ngValue]="pessoal.id">Pessoal</option> }
+          @if (espacos.trabalhosAtivos().length) { <optgroup label="Trabalho">@for (espaco of espacos.trabalhosAtivos(); track espaco.id) { <option [ngValue]="espaco.id">{{ espaco.nome }}</option> }</optgroup> }
+        </select>
+        @if (erroDoCampo('espacoId'); as mensagem) { <p id="erro-espaco-lista" class="erro">{{ mensagem }}</p> }
+      </div>
+      @if (!editando) {
+        <div class="campo">
+          <label for="itens-lista">Itens, um por linha (opcional)</label>
+          <textarea id="itens-lista" rows="4" placeholder="Arroz&#10;Feijão&#10;Café" formControlName="itens" [attr.aria-invalid]="erroDoCampo('itens') ? 'true' : null" [attr.aria-describedby]="erroDoCampo('itens') ? 'erro-itens-lista' : null"></textarea>
+          @if (erroDoCampo('itens'); as mensagem) { <p id="erro-itens-lista" class="erro">{{ mensagem }}</p> }
+        </div>
+      }
+      @if (erro(); as mensagem) { <app-alerta [mensagem]="mensagem" /> }
+      <button type="submit" class="btn" [disabled]="enviando()">{{ editando ? 'Salvar' : 'Criar lista' }}</button>
+    </form>
+    @if (editando && lista(); as l) {
+      <h3>Itens</h3>
+      <app-checklist [itens]="l.itens" [cor]="cor()" [reordenar]="true" idDoCampo="item-painel-lista" rotuloDoCampo="Novo item da lista" (marcar)="marcar($event.item, $event.feito)" (remover)="remover($event)" (adicionar)="adicionar($event)" (mover)="mover($event)" />
+      <h3>Excluir</h3>
+      @if (confirmando()) {
+        <p>Excluir “{{ l.nome }}”? Isso não pode ser desfeito.</p>
+        <p class="acoes-d"><button type="button" class="btn sec perigo" (click)="excluir()">Excluir de vez</button><button type="button" class="btn sec" (click)="cancelarExclusao()">Cancelar</button></p>
+      } @else { <p><button type="button" class="btn sec perigo" (click)="excluir()"><app-icone nome="lixo" />Excluir lista</button></p> }
+    }
+  } @else { <app-alerta [mensagem]="erro()" /> }
+</section>

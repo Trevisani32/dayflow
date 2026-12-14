@@ -6,17 +6,19 @@ export interface ItemDeNavegacao {
   readonly rotuloCurto?: string;
   readonly icone: NomeIcone;
   readonly lugar: 'principal' | 'rodape';
+  readonly naBarraDeBaixo: boolean;
   readonly palavras: readonly string[];
 }
 
 export const NAVEGACAO: readonly ItemDeNavegacao[] = [
-  { rota: '/', rotulo: 'Hoje', icone: 'hoje', lugar: 'principal', palavras: ['início', 'dia'] },
+  { rota: '/', rotulo: 'Hoje', icone: 'hoje', lugar: 'principal', naBarraDeBaixo: true, palavras: ['início', 'dia'] },
   {
     rota: '/atividades',
     rotulo: 'Atividades',
     rotuloCurto: 'Quadro',
     icone: 'quadro',
     lugar: 'principal',
+    naBarraDeBaixo: true,
     palavras: ['quadro', 'tarefas', 'a fazer', 'fazendo', 'feito'],
   },
   {
@@ -25,14 +27,23 @@ export const NAVEGACAO: readonly ItemDeNavegacao[] = [
     rotuloCurto: 'Agenda',
     icone: 'agenda',
     lugar: 'principal',
+    naBarraDeBaixo: true,
     palavras: ['agenda', 'eventos', 'mês', 'semana', 'compromissos'],
+  },
+  {
+    rota: '/avisos', rotulo: 'Avisos', icone: 'avisos', lugar: 'principal', naBarraDeBaixo: false,
+    palavras: ['recado', 'recados', 'mural', 'fixados'],
+  },
+  {
+    rota: '/checklists', rotulo: 'Checklists', icone: 'listas', lugar: 'principal', naBarraDeBaixo: false,
+    palavras: ['lista', 'listas', 'compras', 'mala', 'mudança'],
   },
   {
     rota: '/configuracao',
     rotulo: 'Configuração',
-    rotuloCurto: 'Ajustes',
     icone: 'config',
     lugar: 'principal',
+    naBarraDeBaixo: false,
     palavras: ['senha', 'pessoas', 'espaços', 'trabalhos', 'conta', 'sair', 'ajustes'],
   },
   {
@@ -40,6 +51,9 @@ export const NAVEGACAO: readonly ItemDeNavegacao[] = [
     rotulo: 'Aparência',
     icone: 'paleta',
     lugar: 'rodape',
+    naBarraDeBaixo: false,
     palavras: ['tema', 'cores', 'fonte', 'fundo', 'imagem', 'escuro', 'claro'],
   },
 ];
+
+export const MAIS = { rota: '/mais', rotulo: 'Mais', icone: 'mais' } as const;

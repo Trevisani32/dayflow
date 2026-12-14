@@ -1,0 +1,16 @@
+:host { display: contents; }
+
+.nota-p { position: relative; padding: 22px 18px 14px; border-radius: 6px 6px 18px 6px; color: #1f1d17; box-shadow: 0 1px 0 rgba(0,0,0,.06),0 10px 16px -12px rgba(0,0,0,.45); transform: rotate(var(--rot,0deg)); min-height: 160px; display: flex; flex-direction: column; gap: 10px; transition: transform .3s cubic-bezier(.2,.8,.2,1),box-shadow .3s; }
+.nota-p:hover { transform: rotate(0) translateY(-4px) scale(1.02); box-shadow: 0 1px 0 rgba(0,0,0,.06),0 20px 26px -16px rgba(0,0,0,.5); }
+:host(.nota-mini) .nota-p { min-height: 120px; padding: 18px 14px 12px; }
+.nota-p.amarelo { background: #ffe27a; }
+.nota-p.rosa { background: #ffc9db; }
+.nota-p.azul { background: #cfdcff; }
+.nota-p.verde { background: #c6efd3; }
+.nota-p p { margin: 0; font-size: 16px; font-weight: 600; line-height: 1.4; }
+:host(.nota-mini) .nota-p p { font-size: 15px; }
+.nota-p .chip { color: #4a463b; }
+.nota-p footer { margin-top: auto; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font-size: 13px; color: #4a463b; }
+.alfinete { position: absolute; top: -7px; left: 50%; width: 16px; height: 16px; margin-left: -8px; border-radius: 50%; background: var(--c); box-shadow: inset -3px -3px 0 rgba(0,0,0,.2),0 2px 2px rgba(0,0,0,.25); }
+.fixar { margin-left: auto; border: 0; background: rgba(0,0,0,.08); border-radius: 99px; padding: 4px 12px; font-size: 13px; font-weight: 700; color: #1f1d17; min-height: 32px; }
+.fixar + .fixar { margin-left: 0; }

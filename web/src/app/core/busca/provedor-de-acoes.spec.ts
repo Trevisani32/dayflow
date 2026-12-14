@@ -6,15 +6,18 @@ import { AparenciaService } from '../aparencia/aparencia.service';
 import { AuthService } from '../auth/auth.service';
 import { PaineisDeAtividade } from '../../features/atividades/paineis-de-atividade';
 import { PaineisDeEvento } from '../../features/calendario/paineis-de-evento';
+import { PaineisDeAviso } from '../../features/avisos/paineis-de-aviso';
 import { ProvedorDeAcoes } from './provedor-de-acoes';
 
 describe('ProvedorDeAcoes', () => {
   const abrirNova = vi.fn();
   const abrirNovoEvento = vi.fn();
+  const abrirNovoAviso = vi.fn();
 
   beforeEach(() => {
     abrirNova.mockReset();
     abrirNovoEvento.mockReset();
+    abrirNovoAviso.mockReset();
     TestBed.configureTestingModule({
       providers: [
         ProvedorDeAcoes,
@@ -23,6 +26,7 @@ describe('ProvedorDeAcoes', () => {
         { provide: AuthService, useValue: { sair: vi.fn(() => of(undefined)) } },
         { provide: PaineisDeAtividade, useValue: { abrirNova } },
         { provide: PaineisDeEvento, useValue: { abrirNovo: abrirNovoEvento } },
+        { provide: PaineisDeAviso, useValue: { abrirNovo: abrirNovoAviso } },
       ],
     });
   });
@@ -58,4 +62,5 @@ describe('ProvedorDeAcoes', () => {
 
     expect(abrirNovoEvento).toHaveBeenCalledOnce();
   });
+  it('oferece Novo aviso como terceira ação e o executa', async () => { const itens = await firstValueFrom(TestBed.inject(ProvedorDeAcoes).itens('')); expect(itens.slice(0, 3).map((item) => item.id)).toEqual(['acao:atividade', 'acao:evento', 'acao:aviso']); itens[2]!.executar(); expect(abrirNovoAviso).toHaveBeenCalledOnce(); });
 });

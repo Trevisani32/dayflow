@@ -1,0 +1,15 @@
+<div class="barra-acoes">
+  <p class="sub">Recados rápidos. Os fixados também aparecem no Hoje; os que têm validade somem depois da data.</p>
+  <button type="button" class="btn" (click)="paineis.abrirNovo()"><app-icone nome="add" />Aviso</button>
+</div>
+@if (avisos.estado() === 'erro') {
+  <app-alerta mensagem="Não foi possível carregar os avisos." />
+  <button type="button" class="btn sec" (click)="avisos.recarregar()">Tentar de novo</button>
+}
+<div class="mural">
+  @for (aviso of visiveis(); track aviso.id) {
+    <app-nota [aviso]="aviso" [nomeDoEspaco]="nomeDoEspaco(aviso.espacoId)" [cor]="corDoEspaco(aviso.espacoId)" (fixar)="avisos.fixar(aviso.id, $event)" (editar)="paineis.abrir(aviso.id)" />
+  } @empty {
+    @if (prontoParaVazio()) { <p class="vazio">Nenhum aviso neste espaço.</p> }
+  }
+</div>

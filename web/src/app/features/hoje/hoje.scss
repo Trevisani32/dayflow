@@ -3,6 +3,9 @@
   color: var(--on-acc);
 }
 
+.mural { display: grid; grid-template-columns: repeat(auto-fill,minmax(220px,1fr)); gap: 24px; padding: 10px 4px; }
+.mural.mini { grid-template-columns: repeat(auto-fill,minmax(160px,1fr)); gap: 16px; padding: 8px 2px; }
+
 .proximo {
   display: inline-flex;
   align-items: center;

@@ -1,0 +1,30 @@
+<div class="barra-acoes">
+  <p class="sub">Listas para reusar: compras, malas, documentos. “Desmarcar tudo” deixa a lista pronta para a próxima vez.</p>
+  @if (espacoPadrao(); as espaco) {
+    <form class="rapido" (submit)="$event.preventDefault(); criarRapida(nova)">
+      <label class="vo" for="nova-lista">Nova lista em {{ espaco.nome }}</label>
+      <input #nova id="nova-lista" maxlength="60" [placeholder]="'Nova lista em ' + espaco.nome" />
+      <button type="submit" class="btn min" [disabled]="criando()">Criar</button>
+    </form>
+  }
+</div>
+@if (listas.estado() === 'erro') {
+  <app-alerta mensagem="Não foi possível carregar as listas." />
+  <button type="button" class="btn sec" (click)="listas.recarregar()">Tentar de novo</button>
+}
+<div class="listas">
+  @for (lista of visiveis(); track lista.id) {
+    <section class="bloco" [style.--c]="corDoEspaco(lista.espacoId)">
+      <h2>{{ lista.nome }} <small>{{ feitos(lista) }}/{{ lista.itens.length }}</small></h2>
+      <span class="chip"><i></i>{{ nomeDoEspaco(lista.espacoId) }}</span>
+      <span class="barra" style="display: block"><i [style.width.%]="percentual(lista)"></i></span>
+      <app-checklist [itens]="lista.itens" [cor]="corDoEspaco(lista.espacoId)" [idDoCampo]="'item-lista-' + lista.id" [rotuloDoCampo]="'Novo item em ' + lista.nome" (marcar)="listas.marcarItem(lista.id, $event.item.id, $event.feito)" (remover)="listas.removerItem(lista.id, $event.id)" (adicionar)="listas.adicionarItem(lista.id, $event)" />
+      <div class="l-pe">
+        <button type="button" class="lk peq" (click)="desmarcarTudo(lista)">Desmarcar tudo</button>
+        <button type="button" class="lk peq" (click)="paineis.abrir(lista.id)">Editar lista</button>
+      </div>
+    </section>
+  } @empty {
+    @if (prontoParaVazio()) { <p class="vazio">Nenhuma lista neste espaço.</p> }
+  }
+</div>

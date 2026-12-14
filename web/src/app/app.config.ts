@@ -1,6 +1,7 @@
 import { inject, isDevMode, LOCALE_ID, provideAppInitializer } from '@angular/core';
 import { provideHttpClient, withInterceptors } from '@angular/common/http';
 import { provideServiceWorker } from '@angular/service-worker';
+import { MatDialog } from '@angular/material/dialog';
 import { ActivatedRouteSnapshot, provideRouter, withInMemoryScrolling, withViewTransitions } from '@angular/router';
 import localePt from '@angular/common/locales/pt';
 import { registerLocaleData } from '@angular/common';
@@ -11,6 +12,8 @@ import { PROVEDORES_DA_BUSCA } from './core/busca/busca';
 import { ProvedorDeAcoes } from './core/busca/provedor-de-acoes';
 import { ProvedorDeAtividades } from './core/busca/provedor-de-atividades';
 import { ProvedorDeEventos } from './core/busca/provedor-de-eventos';
+import { ProvedorDeAvisos } from './core/busca/provedor-de-avisos';
+import { ProvedorDeListas } from './core/busca/provedor-de-listas';
 import { ProvedorDeEspacos } from './core/busca/provedor-de-espacos';
 import { ProvedorDeTelas } from './core/busca/provedor-de-telas';
 import { routes } from './app.routes';
@@ -29,12 +32,13 @@ export function pularTransicaoDaRota(
   transicao: Pick<ViewTransition, 'skipTransition'>,
   de: RotaDaTransicao,
   para: RotaDaTransicao,
+  haDialogoAberto = false,
 ): void {
   const rotaDe = ultimaRota(de);
   const rotaPara = ultimaRota(para);
   const mesmaTela = rotaDe.routeConfig !== null && rotaDe.routeConfig === rotaPara.routeConfig;
   const entreTelasDeAcesso = de.firstChild?.data['acesso'] && para.firstChild?.data['acesso'];
-  if (mesmaTela || entreTelasDeAcesso) transicao.skipTransition();
+  if (mesmaTela || entreTelasDeAcesso || haDialogoAberto) transicao.skipTransition();
 }
 
 export const appConfig = {
@@ -45,7 +49,7 @@ export const appConfig = {
       withViewTransitions({
         skipInitialTransition: true,
         onViewTransitionCreated: ({ transition, from, to }) => {
-          pularTransicaoDaRota(transition, from, to);
+          pularTransicaoDaRota(transition, from, to, inject(MatDialog).openDialogs.length > 0);
         },
       }),
     ),
@@ -58,6 +62,8 @@ export const appConfig = {
     provideAppInitializer(() => inject(AuthService).restaurarSessao()),
     { provide: PROVEDORES_DA_BUSCA, useExisting: ProvedorDeAtividades, multi: true },
     { provide: PROVEDORES_DA_BUSCA, useExisting: ProvedorDeEventos, multi: true },
+    { provide: PROVEDORES_DA_BUSCA, useExisting: ProvedorDeAvisos, multi: true },
+    { provide: PROVEDORES_DA_BUSCA, useExisting: ProvedorDeListas, multi: true },
     { provide: PROVEDORES_DA_BUSCA, useExisting: ProvedorDeEspacos, multi: true },
     { provide: PROVEDORES_DA_BUSCA, useExisting: ProvedorDeAcoes, multi: true },
     { provide: PROVEDORES_DA_BUSCA, useExisting: ProvedorDeTelas, multi: true },

@@ -27,7 +27,10 @@ export type NomeIcone =
   | 'carta'
   | 'ok'
   | 'alerta'
-  | 'caps-lock';
+  | 'caps-lock'
+  | 'avisos'
+  | 'listas'
+  | 'mais';
 
 // Traços copiados do protótipo aprovado (objeto IC e botão de recolher); os de mostrar e
 // esconder a senha vêm do protótipo da tela de acesso. "copiar" não existe no protótipo.
@@ -65,4 +68,7 @@ export const IC: Readonly<Record<NomeIcone, string>> = {
   ok: 'M5 12.5 10 17l9-10',
   alerta: 'M12 3.5 2.5 20h19L12 3.5ZM12 10v4M12 17h.01',
   'caps-lock': 'M12 4 4 12h4v4h8v-4h4L12 4ZM8 20h8',
+  avisos: 'M12 17v4M8 3h8l-1 6 3 3H6l3-3z',
+  listas: 'M4 6l2 2 3-3M12 7h8M4 12l2 2 3-3M12 13h8M4 18l2 2 3-3M12 19h8',
+  mais: 'M5 12h.01M12 12h.01M19 12h.01',
 };

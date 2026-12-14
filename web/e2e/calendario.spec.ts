@@ -3,22 +3,14 @@ import {
   abrirCriar,
   criarAtividade,
   criarEvento,
+  criarTrabalho,
   dataEmSaoPaulo,
   ehDesktop,
   entrarComContaNova,
   painelDoEventoPronto,
-  painelDoTrabalhoPronto,
   respostaDosEventos,
   sair,
 } from './apoio';
-
-async function criarTrabalho(page: Parameters<typeof criarEvento>[0], nome: string): Promise<void> {
-  await page.goto('/configuracao');
-  await page.getByRole('button', { name: 'Adicionar trabalho' }).click();
-  const painel = await painelDoTrabalhoPronto(page, 'Novo trabalho');
-  await painel.getByLabel('Nome').fill(nome);
-  await painel.getByRole('button', { name: 'Criar trabalho' }).click();
-}
 
 function rotuloDaCelula(data: string, quantidade: number): string {
   const [ano, mes, dia] = data.split('-').map(Number);
