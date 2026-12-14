@@ -102,16 +102,19 @@ Veja o [ADR 0002](decisoes/0002-espacos-pessoal-trabalho-casal.md).
 ### Checklists
 
 - Listas avulsas por espaço, como compras, mala de viagem ou mudança.
-- Itens com marcar e desmarcar, reordenar, e um **desmarcar tudo** para reusar a
-  lista.
+- Criar com o nome e, se quiser, os itens (um por linha), pelo painel; ou só com o nome, pela linha rápida da tela.
+- Itens com marcar e desmarcar, adicionar e remover, e um **desmarcar tudo** para reusar a lista. Para reordenar, "Editar lista" tem **Subir e Descer** em cada item.
 - O mesmo componente de checklist é usado dentro das atividades e das metas.
+- Limites: nome de 1 a 60 caracteres, até 100 listas por espaço e até 100 itens por lista, com texto de até 200 caracteres.
 
 ### Quadro de avisos
 
-- Recados por espaço: texto curto, cor, **fixar no topo** e validade opcional. Depois
-  da validade, o aviso sai do quadro.
+- Recados por espaço: texto curto (até 160 caracteres), uma de quatro cores (amarelo, rosa, azul ou verde), **fixar no topo** e validade opcional.
+- Os fixados vêm primeiro; depois, do mais novo para o mais velho.
+- A validade vale até o fim do dia escolhido, em São Paulo. Depois dela, o aviso sai do quadro e do Hoje, mas continua na busca rápida, marcado como vencido; mudar ou apagar a validade o traz de volta.
+- Avisos fixados aparecem no painel Hoje, onde também dá para desafixar.
 - No Casal, o aviso mostra o autor e a data.
-- Avisos fixados aparecem no painel Hoje.
+- Até 200 avisos no quadro por espaço (os vencidos não contam).
 
 ### Calendário
 
@@ -294,6 +297,7 @@ Antes chamada Família. Reúne o que se ajusta uma vez e raramente muda:
 - A aparência é **de cada pessoa**. Fica salva na conta e vale em todos os aparelhos.
 - Tudo é feito com variáveis CSS, então trocar a aparência não exige recarregar a página.
 - Também há **busca rápida** (Ctrl+K ou /): ela acha atividades, metas, eventos, avisos e listas, cria itens e leva às telas.
+- No celular, a barra de baixo tem Hoje, Quadro, Agenda e **Mais**; o Mais leva às outras telas.
 - As animações (entrada das telas, anel do dia, confete ao concluir uma atividade) respeitam o "reduzir movimento" do sistema.
 
 ## Reaproveitamento do Flux
@@ -325,7 +329,7 @@ Cada fatia entrega uma parte usável e testada de ponta a ponta. Não há deploy
 | 01 | **Atividades:** quadro com arrastar, checklist no cartão e prazos; o cartão "atividades" no Hoje | feita |
 | 02 | ~~No ar: servidor, deploy pela CI e backup~~ | removida: sem produção (ADR 0008) |
 | 03 | **Calendário:** eventos com repetição; prazos das atividades no calendário; próximos eventos no Hoje | feita |
-| 04 | **Avisos e checklists avulsas** | — |
+| 04 | **Avisos e checklists avulsas** | feita |
 | 05 | **Metas e sonhos:** etapas, metas numéricas e gráfico de evolução | — |
 | 06 | **Finanças:** categorias, lançamentos, contas fixas no calendário, orçamento e gráficos (provavelmente dividida em 06a e 06b) | — |
 | 07 | **Painel e desempenho:** Hoje consolidado; tela Desempenho com um painel por item (Pessoal e cada trabalho); registro de tempo com cronômetro | — |
