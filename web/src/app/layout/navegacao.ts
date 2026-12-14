@@ -20,11 +20,20 @@ export const NAVEGACAO: readonly ItemDeNavegacao[] = [
     palavras: ['quadro', 'tarefas', 'a fazer', 'fazendo', 'feito'],
   },
   {
+    rota: '/calendario',
+    rotulo: 'Calendário',
+    rotuloCurto: 'Agenda',
+    icone: 'agenda',
+    lugar: 'principal',
+    palavras: ['agenda', 'eventos', 'mês', 'semana', 'compromissos'],
+  },
+  {
     rota: '/configuracao',
     rotulo: 'Configuração',
+    rotuloCurto: 'Ajustes',
     icone: 'config',
     lugar: 'principal',
-    palavras: ['senha', 'pessoas', 'espaços', 'trabalhos', 'conta', 'sair'],
+    palavras: ['senha', 'pessoas', 'espaços', 'trabalhos', 'conta', 'sair', 'ajustes'],
   },
   {
     rota: '/aparencia',

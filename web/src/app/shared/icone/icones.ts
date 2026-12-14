@@ -1,6 +1,7 @@
 export type NomeIcone =
   | 'hoje'
   | 'quadro'
+  | 'agenda'
   | 'check'
   | 'relogio'
   | 'editar'
@@ -17,6 +18,8 @@ export type NomeIcone =
   | 'olho-fechado'
   | 'fechar'
   | 'add'
+  | 'esq'
+  | 'dir'
   | 'imagem'
   | 'copiar'
   | 'seta'
@@ -31,6 +34,7 @@ export type NomeIcone =
 export const IC: Readonly<Record<NomeIcone, string>> = {
   hoje: 'M3 11 12 4l9 7M5 10v10h14V10M10 20v-5h4v5',
   quadro: 'M4 4h4v16H4zM10 4h4v10h-4zM16 4h4v13h-4z',
+  agenda: 'M4 6h16v14H4zM4 10h16M8 3v4M16 3v4',
   check: 'M5 12l4 4 10-10',
   relogio: 'M12 7v5l3 2M12 3a9 9 0 1 0 0 18 9 9 0 1 0 0-18',
   editar: 'M4 20h4L19 9l-4-4L4 16zM13.5 6.5l4 4',
@@ -50,6 +54,8 @@ export const IC: Readonly<Record<NomeIcone, string>> = {
     'M3 3l18 18M10.6 5.1Q11.3 5 12 5c6.4 0 10 7 10 7a17 17 0 0 1-3.2 4.2M6.5 6.6C3.8 8.4 2 12 2 12s3.6 7 10 7c1.8 0 3.4-.5 4.8-1.3M9.9 9.9a3 3 0 0 0 4.2 4.2',
   fechar: 'M6 6l12 12M18 6 6 18',
   add: 'M12 5v14M5 12h14',
+  esq: 'M15 6l-6 6 6 6',
+  dir: 'M9 6l6 6-6 6',
   imagem: 'M4 5h16v14H4zM4 16l5-5 4 4 3-3 4 4M15 9.5h.01',
   copiar: 'M9 9h10v10H9zM5 5h10v2H7v8H5z',
   seta: 'M5 12h14M13 6l6 6-6 6',

@@ -15,17 +15,17 @@ describe('NavegacaoInferior', () => {
     fixture.detectChanges();
   });
 
-  it('mostra os quatro destinos da navegacao inferior', () => {
+  it('mostra os cinco destinos da navegacao inferior', () => {
     expect(
       Array.from(fixture.nativeElement.querySelectorAll('a') as NodeListOf<HTMLAnchorElement>).map(
         (link) => link.textContent?.trim(),
       ),
-    ).toEqual(['Hoje', 'Quadro', 'Configuração', 'Aparência']);
+    ).toEqual(['Hoje', 'Quadro', 'Agenda', 'Ajustes', 'Aparência']);
   });
 
-  it('expoe quatro itens para a grade da navegacao', () => {
+  it('expoe cinco itens para a grade da navegacao', () => {
     expect(
       (fixture.nativeElement.querySelector('nav') as HTMLElement).style.getPropertyValue('--itens'),
-    ).toBe('4');
+    ).toBe('5');
   });
 });

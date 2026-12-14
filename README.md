@@ -11,12 +11,13 @@ Em construção.
 - Cadastro com confirmação de e-mail, login e "esqueci a senha"
 - Espaços Pessoal e Trabalho, com vários trabalhos (criar, renomear, arquivar e reativar)
 - Quadro de atividades com arrastar, checklist, etiquetas, prazos e atrasadas destacadas
-- Hoje com as atividades do dia
+- Hoje com as atividades do dia, a semana e os próximos eventos
+- Calendário com visões mês, semana e agenda, eventos que se repetem e os prazos das atividades
 - Aparência de cada pessoa: tema claro, escuro ou automático, cores, fonte, cantos e imagem de fundo
 - Busca rápida (Ctrl+K)
 - PWA instalável
 
-As próximas partes são calendário, avisos e checklists, metas e sonhos, finanças e desempenho. Veja as fatias em [produto.md](produto.md).
+As próximas partes são avisos e checklists, metas e sonhos, finanças e desempenho. Veja as fatias em [produto.md](produto.md).
 
 ## Stack
 

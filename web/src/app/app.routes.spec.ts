@@ -35,6 +35,12 @@ describe('rotas da aplicação', () => {
     expect(harness.routeNativeElement?.tagName.toLowerCase()).toBe('app-acesso');
   });
 
+  it('preserva Calendário como retorno sem sessão', async () => {
+    await harness.navigateByUrl('/calendario');
+
+    expect(router.url).toBe('/entrar?retorno=%2Fcalendario');
+  });
+
   it('abre criar conta no componente de acesso', async () => {
     await harness.navigateByUrl('/criar-conta');
 

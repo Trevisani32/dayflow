@@ -1,0 +1,25 @@
+<div class="ag">
+  @for (grupo of grupos(); track grupo.chave) {
+    @if (grupo.titulo) {
+      <h3>{{ grupo.titulo }}</h3>
+    }
+    @for (item of grupo.itens; track item.chave) {
+      <span class="h" [class.pq]="item.tipo !== 'evento' || !item.hora">{{ hora(item) }}</span>
+      <button type="button" class="ev" [style.--c]="cor(item)" (click)="escolher.emit(item)">
+        <b>{{ item.titulo }}</b>
+        <span class="meta">
+          <span class="chip"><i></i>{{ nomeDoEspaco(item) }}</span>
+          @if (item.fim) {
+            <span>até {{ item.fim }}</span>
+          }
+          @if (item.local) {
+            <span>{{ item.local }}</span>
+          }
+          @if (item.repeticao) {
+            <span>{{ textoDaRepeticao(item.repeticao) }}</span>
+          }
+        </span>
+      </button>
+    }
+  }
+</div>

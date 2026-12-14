@@ -1,7 +1,10 @@
-import { signal } from '@angular/core';
+import { signal, WritableSignal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { provideRouter, Router } from '@angular/router';
 import { describe, expect, it, vi } from 'vitest';
 import { AtividadesService } from '../../core/atividades/atividades.service';
+import { EventosService } from '../../core/calendario/eventos.service';
+import { Ocorrencia } from '../../core/calendario/evento';
 import { Atividade } from '../../core/atividades/atividade';
 import { AuthService } from '../../core/auth/auth.service';
 import { SelecaoDeEspaco } from '../../core/espacos/selecao-de-espaco';
@@ -10,6 +13,7 @@ import { Relogio } from '../../core/tempo/relogio';
 import { AvisoRapido } from '../../shared/aviso-rapido/aviso-rapido';
 import { Confete } from '../../shared/confete/confete';
 import { PaineisDeAtividade } from '../atividades/paineis-de-atividade';
+import { PaineisDeEvento } from '../calendario/paineis-de-evento';
 import { Hoje } from './hoje';
 
 function atividade(parcial: Partial<Atividade> = {}): Atividade {
@@ -32,6 +36,20 @@ function atividade(parcial: Partial<Atividade> = {}): Atividade {
   };
 }
 
+function ocorrencia(parcial: Partial<Ocorrencia> = {}): Ocorrencia {
+  return {
+    eventoId: 1,
+    espacoId: 1,
+    titulo: 'Reunião',
+    data: '2026-12-10',
+    inicio: null,
+    fim: null,
+    local: null,
+    repeticao: null,
+    ...parcial,
+  };
+}
+
 describe('Hoje', () => {
   function criar(
     lista: readonly Atividade[] = [],
@@ -41,10 +59,15 @@ describe('Hoje', () => {
     mover: ReturnType<typeof vi.fn>;
     nova: ReturnType<typeof vi.fn>;
     agora: ReturnType<typeof signal<Date>>;
+    ocorrencias: WritableSignal<readonly Ocorrencia[]>;
+    janela: WritableSignal<string | null>;
+    estadoEventos: WritableSignal<'vazio' | 'carregando' | 'pronto' | 'erro'>;
+    carregarEventos: ReturnType<typeof vi.fn>;
     confete: { soltar: ReturnType<typeof vi.fn> };
     aviso: { mostrar: ReturnType<typeof vi.fn> };
   } {
     const atividades = signal(lista);
+    const ocorrencias = signal<readonly Ocorrencia[]>([]);
     const estado = signal<'pronto'>('pronto');
     const agora = signal(instante);
     const mover = vi
@@ -53,6 +76,9 @@ describe('Hoje', () => {
     const nova = vi.fn();
     const confete = { soltar: vi.fn() };
     const aviso = { mostrar: vi.fn() };
+    const estadoEventos = signal<'vazio' | 'carregando' | 'pronto' | 'erro'>('pronto');
+    const janela = signal<string | null>('1|2026-12-10|2026-12-16');
+    const carregarEventos = vi.fn(() => ocorrencias());
     TestBed.configureTestingModule({
       imports: [Hoje],
       providers: [
@@ -76,15 +102,27 @@ describe('Hoje', () => {
             porId: (id: number) => atividades().find((item) => item.id === id) ?? null,
           },
         },
+        {
+          provide: EventosService,
+          useValue: {
+            ocorrencias,
+            estado: estadoEventos,
+            janelaCarregada: janela,
+            carregar: carregarEventos,
+            recarregar: vi.fn(),
+          },
+        },
         { provide: Relogio, useValue: { agora } },
         { provide: PaineisDeAtividade, useValue: { abrirNova: nova, abrir: vi.fn() } },
+        { provide: PaineisDeEvento, useValue: { abrir: vi.fn() } },
+        provideRouter([]),
         { provide: Confete, useValue: confete },
         { provide: AvisoRapido, useValue: aviso },
       ],
     });
     const fixture = TestBed.createComponent(Hoje);
     fixture.detectChanges();
-    return { fixture, mover, nova, agora, confete, aviso };
+    return { fixture, mover, nova, agora, ocorrencias, janela, estadoEventos, carregarEventos, confete, aviso };
   }
 
   it.each([
@@ -181,5 +219,104 @@ describe('Hoje', () => {
     agora.set(new Date('2026-12-11T15:00:00Z'));
     fixture.detectChanges();
     expect(fixture.nativeElement.querySelector('.hero-d').textContent).not.toBe(antes);
+  });
+  it('desloca a janela de eventos quando vira o dia', () => {
+    const { fixture, agora, carregarEventos } = criar();
+    agora.set(new Date('2026-12-11T15:00:00Z'));
+    fixture.detectChanges();
+    expect(carregarEventos).toHaveBeenLastCalledWith([1], '2026-12-11', '2026-12-17');
+  });
+  it('não recarrega eventos quando chega uma nova lista', () => {
+    const { fixture, ocorrencias, carregarEventos } = criar();
+    const chamadas = carregarEventos.mock.calls.length;
+    ocorrencias.set([ocorrencia()]);
+    fixture.detectChanges();
+    expect(carregarEventos).toHaveBeenCalledTimes(chamadas);
+  });
+  it('só mostra o vazio de eventos com a janela do Hoje', () => {
+    const { fixture, janela } = criar();
+    janela.set('1|2026-11-29|2027-01-02');
+    fixture.detectChanges();
+    expect(fixture.nativeElement.textContent).not.toContain('Nenhum evento nos próximos dias.');
+    janela.set('1|2026-12-10|2026-12-16');
+    fixture.detectChanges();
+    expect(fixture.nativeElement.textContent).toContain('Nenhum evento nos próximos dias.');
+  });
+  it('resume atividades e eventos da agenda', () => {
+    const { fixture, ocorrencias } = criar([atividade(), atividade({ id: 2, titulo: 'Banco' })]);
+    ocorrencias.set([ocorrencia(), ocorrencia({ eventoId: 2, titulo: 'Almoço' })]);
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('.res')?.textContent).toContain('2 atividades pedem atenção hoje e 2 eventos na agenda.');
+  });
+  it('resume nenhuma atividade pendente e um evento na agenda', () => {
+    const { fixture, ocorrencias } = criar();
+    ocorrencias.set([ocorrencia()]);
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('.res')?.textContent).toContain(
+      'Nenhuma atividade pendente para hoje e 1 evento na agenda.',
+    );
+  });
+  it('mantém o resumo sem eventos quando a agenda está vazia', () => {
+    const { fixture } = criar([atividade()]);
+    expect(fixture.nativeElement.querySelector('.res')?.textContent).toContain('1 atividade pede atenção hoje.');
+  });
+  it('destaca o próximo evento de hoje ainda futuro', () => {
+    const { fixture, ocorrencias } = criar();
+    ocorrencias.set([ocorrencia({ titulo: 'Reunião', inicio: '15:00' })]);
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('.proximo')?.textContent).toContain('Próximo: Reunião às 15:00');
+  });
+  it('ignora horário passado de hoje e destaca amanhã', () => {
+    const { fixture, ocorrencias } = criar();
+    ocorrencias.set([ocorrencia({ titulo: 'Passado', inicio: '10:00' }), ocorrencia({ eventoId: 2, titulo: 'Aniversário', data: '2026-12-11' })]);
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('.proximo')?.textContent).toContain('Próximo: amanhã, Aniversário');
+  });
+  it('inclui a hora no próximo evento de amanhã', () => {
+    const { fixture, ocorrencias } = criar();
+    ocorrencias.set([ocorrencia({ data: '2026-12-11', inicio: '09:00' })]);
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('.proximo')?.textContent).toContain('amanhã, Reunião às 09:00');
+  });
+  it('não renderiza o próximo quando não existe evento futuro', () => {
+    const { fixture } = criar();
+    expect(fixture.nativeElement.querySelector('.proximo')).toBeNull();
+  });
+  it('mostra sete dias, Hoje no primeiro e até oito pontos', () => {
+    const { fixture, ocorrencias } = criar();
+    ocorrencias.set(Array.from({ length: 9 }, (_, indice) => ocorrencia({ eventoId: indice + 1 })));
+    fixture.detectChanges();
+    const dias = fixture.nativeElement.querySelectorAll('.dia-s');
+    expect(dias).toHaveLength(7); expect(dias[0].classList.contains('hoje')).toBe(true); expect(dias[0].querySelectorAll('i')).toHaveLength(8); expect(dias[0].getAttribute('aria-label')).toContain('9 itens');
+  });
+  it('leva o dia da semana para o calendário', async () => {
+    const { fixture } = criar();
+    const router = TestBed.inject(Router);
+    const navegar = vi.spyOn(router, 'navigate').mockImplementation(() => Promise.resolve(true));
+    (fixture.nativeElement.querySelectorAll('.dia-s')[1] as HTMLButtonElement).click();
+    expect(navegar).toHaveBeenCalledWith(['/calendario'], { queryParams: { dia: '2026-12-11' } });
+  });
+  it('agrupa no máximo cinco eventos dos próximos dias', () => {
+    const { fixture, ocorrencias } = criar();
+    ocorrencias.set([
+      ocorrencia({ eventoId: 1, titulo: 'Hoje', data: '2026-12-10' }),
+      ocorrencia({ eventoId: 2, titulo: 'Amanhã', data: '2026-12-11' }),
+      ocorrencia({ eventoId: 3, titulo: 'Sábado', data: '2026-12-12' }),
+      ocorrencia({ eventoId: 4, titulo: 'Extra 1', data: '2026-12-12' }),
+      ocorrencia({ eventoId: 5, titulo: 'Extra 2', data: '2026-12-12' }),
+      ocorrencia({ eventoId: 6, titulo: 'Fora do limite', data: '2026-12-13' }),
+    ]);
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelectorAll('.bento .ag .ev')).toHaveLength(5);
+    expect([...fixture.nativeElement.querySelectorAll('.bento .ag h3')].map((titulo: HTMLElement) => titulo.textContent?.trim())).toEqual(['hoje', 'amanhã', 'sábado, 12 de dezembro']);
+  });
+  it('carrega a janela de sete dias do Hoje', () => {
+    const { carregarEventos } = criar();
+    expect(carregarEventos).toHaveBeenCalledWith([1], '2026-12-10', '2026-12-16');
+  });
+  it('mantém o link Agenda e os dois blocos no layout b-3', () => {
+    const { fixture } = criar();
+    expect(fixture.nativeElement.querySelector('a.btn.vidro')?.getAttribute('href')).toBe('/calendario');
+    expect(fixture.nativeElement.querySelectorAll('.bento .b-3')).toHaveLength(2);
   });
 });

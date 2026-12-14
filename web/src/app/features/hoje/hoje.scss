@@ -1,0 +1,112 @@
+.btn.vidro {
+  background: color-mix(in oklab, var(--on-acc) 14%, transparent);
+  color: var(--on-acc);
+}
+
+.proximo {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 14px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  background: color-mix(in oklab, var(--on-acc) 12%, transparent);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.semana {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 8px;
+  margin-bottom: 18px;
+}
+
+.dia-s {
+  border: 1px solid var(--line);
+  background: var(--sup);
+  border-radius: var(--r);
+  padding: 12px 12px 12px;
+  text-align: left;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-height: 100px;
+  box-shadow: var(--sombra);
+  transition: transform 0.2s, border-color 0.2s;
+}
+
+.dia-s:hover {
+  transform: translateY(-3px);
+  border-color: color-mix(in oklab, var(--acc) 50%, var(--line));
+}
+
+.dia-s span {
+  font-size: 13px;
+  color: var(--muted);
+  font-weight: 700;
+  text-transform: capitalize;
+}
+
+.dia-s b {
+  font-size: 28px;
+  line-height: 1.1;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+
+.dia-s.hoje {
+  background: var(--ink);
+  color: var(--bg);
+  border-color: var(--ink);
+}
+
+.dia-s.hoje span {
+  color: inherit;
+  opacity: 0.7;
+}
+
+.pontos {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-top: auto;
+}
+
+.pontos i {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--c);
+}
+
+.dia-s.hoje .pontos i {
+  box-shadow: 0 0 0 2px var(--ink);
+}
+
+@media (max-width: 600px) {
+  .semana {
+    gap: 4px;
+  }
+
+  .dia-s {
+    padding: 8px 2px;
+    min-height: 84px;
+    align-items: center;
+    text-align: center;
+    border-radius: var(--r2);
+  }
+
+  .dia-s b {
+    font-size: 20px;
+  }
+
+  .pontos {
+    justify-content: center;
+  }
+
+  .pontos i {
+    width: 7px;
+    height: 7px;
+  }
+}

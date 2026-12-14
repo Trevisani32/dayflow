@@ -11,7 +11,7 @@
         [attr.aria-expanded]="true"
         aria-controls="resultados-da-busca"
         [attr.aria-activedescendant]="itens()[ativo()] ? 'resultado-' + ativo() : null"
-        placeholder="Buscar atividades e espaços ou ir para uma tela"
+        placeholder="Buscar atividades, eventos e espaços ou ir para uma tela"
         [ngModel]="busca.termo()"
         (ngModelChange)="buscar($event)"
       />

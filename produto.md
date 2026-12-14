@@ -115,17 +115,13 @@ Veja o [ADR 0002](decisoes/0002-espacos-pessoal-trabalho-casal.md).
 
 ### Calendário
 
-- Eventos por espaço, com:
-  - título;
-  - dia inteiro ou horário de início e fim;
-  - local e descrição;
-  - repetição (diária, semanal, mensal ou anual, com fim opcional).
-- Visões **mês**, **semana** e **lista**, com filtro por espaço e a cor de cada
-  espaço.
-- O calendário também mostra, sem copiar os dados:
-  - prazos das atividades;
-  - prazos das metas;
-  - vencimentos das contas a pagar.
+- Eventos por espaço, com: título (1 a 120 caracteres); dia inteiro (sem horário) ou horário de início e, se quiser, de fim, no mesmo dia, com o fim depois do início; local (até 120) e descrição (até 2000); repetição diária, semanal, mensal ou anual, com fim opcional (o último dia possível).
+- Datas e horários são os de São Paulo. Eventos de vários dias ou que passam da meia-noite ainda não existem.
+- As repetições são calculadas a partir da data do evento, sem gravar cada ocorrência (ADR 0009). A mensal no dia 29, 30 ou 31 cai no último dia dos meses mais curtos; a anual em 29/02 cai em 28/02 nos anos não bissextos.
+- Editar ou excluir um evento que se repete vale para todas as repetições.
+- Até 1000 eventos por espaço.
+- Visões **mês**, **semana** e **agenda** (a lista dos próximos 14 dias), com filtro por espaço e a cor de cada espaço.
+- O calendário também mostra, sem copiar os dados: prazos das atividades que não estão em Feito; prazos das metas; vencimentos das contas a pagar.
 
 ### Metas e sonhos
 
@@ -328,7 +324,7 @@ Cada fatia entrega uma parte usável e testada de ponta a ponta. Não há deploy
 | 00 | **Fundação:** repositório, stack e CI copiados do Flux; login, cadastro com confirmação de e-mail e "esqueci a senha"; espaços (Pessoal e um ou mais trabalhos, com cadastro de trabalhos); tela Configuração; seletor de espaço; base visual com tema claro e escuro e tela Aparência; busca rápida; PWA instalável; Hoje vazio | feita |
 | 01 | **Atividades:** quadro com arrastar, checklist no cartão e prazos; o cartão "atividades" no Hoje | feita |
 | 02 | ~~No ar: servidor, deploy pela CI e backup~~ | removida: sem produção (ADR 0008) |
-| 03 | **Calendário:** eventos com repetição; prazos das atividades no calendário; próximos eventos no Hoje | — |
+| 03 | **Calendário:** eventos com repetição; prazos das atividades no calendário; próximos eventos no Hoje | feita |
 | 04 | **Avisos e checklists avulsas** | — |
 | 05 | **Metas e sonhos:** etapas, metas numéricas e gráfico de evolução | — |
 | 06 | **Finanças:** categorias, lançamentos, contas fixas no calendário, orçamento e gráficos (provavelmente dividida em 06a e 06b) | — |
@@ -356,13 +352,12 @@ Cada fatia entrega uma parte usável e testada de ponta a ponta. Não há deploy
 
 - **Finanças nos trabalhos:** hoje ficam só no Pessoal. Com vários trabalhos, pode valer
   separar as receitas por trabalho, por exemplo a de cada freela.
-- **Biblioteca do calendário:** FullCalendar (MIT) ou componente próprio. Decidir no
-  plano da Fatia 03.
+- **Biblioteca do calendário:** resolvido em 2026-12-11: componente próprio, com o visual do protótipo aprovado (ADR 0009).
 - **Quando entra o registro de tempo:** resolvido em 2026-12-10: só na Fatia 07. A Fatia 01 já grava o início e a conclusão das atividades.
 - **Subcategorias nas finanças:** o Flux tem dois níveis. Aqui começou com um só,
   para ficar simples. Decidir no plano da Fatia 06.
 - **Receitas fixas:** salário e outras entradas que se repetem viram "contas fixas"
-  de receita? O mockup só tem despesas fixas. Decidir no plano da Fatia 06.
+  de receita? O protótipo só tem despesas fixas. Decidir no plano da Fatia 06.
 - **Reuniões da agenda contam como tempo?**
   - A favor: eventos com início e fim num trabalho poderiam entrar sozinhos como tempo daquele trabalho.
   - Risco: contar em dobro quando o cronômetro também estiver ligado.

@@ -16,9 +16,18 @@ test('Aparência não tem rolagem horizontal', async ({ page }) => {
   await page.goto('/aparencia');
   await semRolagemHorizontal(page);
 });
-test('navegação inferior tem quatro itens e painel abre como folha', async ({ page }) => {
+test('navegação inferior tem cinco itens sem sobreposição e painel abre como folha', async ({ page }) => {
   await entrarNoHoje(page);
-  await expect(page.locator('.inferior a')).toHaveCount(4);
+  await expect(page.locator('.inferior a')).toHaveCount(5);
+  const limites = await page.locator('.inferior a span').evaluateAll((elementos) =>
+    elementos.map((elemento) => {
+      const retangulo = elemento.getBoundingClientRect();
+      return { left: retangulo.left, right: retangulo.right };
+    }),
+  );
+  for (let indice = 1; indice < limites.length; indice += 1) {
+    expect(limites[indice]!.left).toBeGreaterThanOrEqual(limites[indice - 1]!.right);
+  }
   await page.goto('/configuracao');
   await page.getByRole('button', { name: 'Adicionar trabalho' }).click();
   await expect(page.locator('.painel-baixo')).toBeVisible();
@@ -27,5 +36,10 @@ test('navegação inferior tem quatro itens e painel abre como folha', async ({ 
 test('Atividades não tem rolagem horizontal', async ({ page }) => {
   await entrarNoHoje(page);
   await page.goto('/atividades');
+  await semRolagemHorizontal(page);
+});
+test('Calendário não tem rolagem horizontal', async ({ page }) => {
+  await entrarNoHoje(page);
+  await page.goto('/calendario');
   await semRolagemHorizontal(page);
 });
