@@ -1,4 +1,4 @@
-import { expect, type APIRequestContext, type Locator, type Page } from '@playwright/test';
+import { expect, type APIRequestContext, type Locator, type Page, type Response } from '@playwright/test';
 
 export const email = process.env['E2E_EMAIL'] ?? 'dono@dayflow.local';
 export const senha = process.env['E2E_SENHA'] ?? 'troque-esta-senha';
@@ -180,6 +180,14 @@ export async function painelDaNovaAtividadePronto(page: Page): Promise<Locator> 
   return painel;
 }
 
+export async function abrirCriar(page: Page): Promise<Locator> {
+  if (ehDesktop(page)) await page.getByRole('button', { name: '+ Novo', exact: true }).click();
+  else await page.locator('.fab').click();
+  const painel = page.getByRole('dialog', { name: 'Criar', exact: true });
+  await expect(painel.getByRole('heading', { name: 'Criar', exact: true })).toBeFocused();
+  return painel;
+}
+
 export async function criarAtividade(
   page: Page,
   dados: {
@@ -190,8 +198,8 @@ export async function criarAtividade(
     readonly prioridade?: 'BAIXA' | 'MEDIA' | 'ALTA';
   },
 ): Promise<void> {
-  if (ehDesktop(page)) await page.getByRole('button', { name: '+ Novo', exact: true }).click();
-  else await page.locator('.fab').click();
+  const criar = await abrirCriar(page);
+  await criar.getByRole('button', { name: /^Atividade/ }).click();
   const painel = await painelDaNovaAtividadePronto(page);
   await painel.getByLabel('Título').fill(dados.titulo);
   if (dados.espaco) await painel.getByLabel('Espaço').selectOption({ label: dados.espaco });
@@ -211,4 +219,75 @@ export async function criarAtividade(
   await expect(page.locator('.aviso-rapido').last()).toContainText('Atividade criada no quadro.');
   // O painel ainda está saindo depois do aviso; o próximo painel só abre quando ele termina.
   await expect(painel).toHaveCount(0);
+}
+
+// O formulário do evento recebe os valores iniciais no ciclo posterior à entrada do diálogo. A
+// espera impede que uma digitação precoce seja substituída por esses valores iniciais.
+export async function painelDoEventoPronto(
+  page: Page,
+  titulo: 'Novo evento' | 'Editar evento' = 'Novo evento',
+): Promise<Locator> {
+  const painel = page.getByRole('dialog', { name: titulo, exact: true });
+  if (titulo === 'Novo evento') {
+    await expect(painel.getByLabel('Data', { exact: true })).toHaveValue(/^\d{4}-\d{2}-\d{2}$/);
+    await expect(painel.getByLabel('Repetir').locator('option:checked')).toHaveText('Não repete');
+  } else {
+    await expect(painel.getByLabel('Título', { exact: true })).not.toHaveValue('');
+  }
+  return painel;
+}
+
+export async function criarEvento(
+  page: Page,
+  dados: {
+    readonly titulo: string;
+    readonly data: string;
+    readonly espaco?: string;
+    readonly inicio?: string;
+    readonly fim?: string;
+    readonly local?: string;
+    readonly descricao?: string;
+    readonly repetir?: 'DIARIA' | 'SEMANAL' | 'MENSAL' | 'ANUAL';
+    readonly ate?: string;
+  },
+): Promise<number> {
+  const criar = await abrirCriar(page);
+  await criar.getByRole('button', { name: /^Evento/ }).click();
+  const painel = await painelDoEventoPronto(page);
+  await painel.getByLabel('Título', { exact: true }).fill(dados.titulo);
+  await painel.getByLabel('Data', { exact: true }).fill(dados.data);
+  if (dados.espaco) await painel.getByLabel('Espaço').selectOption({ label: dados.espaco });
+  if (dados.inicio) await painel.getByLabel('Início', { exact: true }).fill(dados.inicio);
+  if (dados.fim) await painel.getByLabel('Fim', { exact: true }).fill(dados.fim);
+  if (dados.local) await painel.getByLabel('Local', { exact: true }).fill(dados.local);
+  if (dados.descricao) await painel.getByLabel('Descrição').fill(dados.descricao);
+  if (dados.repetir) {
+    const nomesDasRepeticoes = {
+      DIARIA: 'Todo dia',
+      SEMANAL: 'Toda semana',
+      MENSAL: 'Todo mês',
+      ANUAL: 'Todo ano',
+    } as const;
+    await painel.getByLabel('Repetir').selectOption({ label: nomesDasRepeticoes[dados.repetir] });
+  }
+  if (dados.ate) await painel.getByLabel('Até (opcional)').fill(dados.ate);
+  const criado = page.waitForResponse((resposta) =>
+    resposta.request().method() === 'POST' && resposta.url().endsWith('/api/eventos') && resposta.status() === 201,
+  );
+  await painel.getByRole('button', { name: 'Criar evento', exact: true }).click();
+  const resposta = await criado;
+  await expect(page.locator('.aviso-rapido').last()).toContainText('Evento criado.');
+  await expect(painel).toHaveCount(0);
+  return Number((await resposta.json() as { id: number }).id);
+}
+
+export function respostaDosEventos(page: Page, de: string, ate: string): Promise<Response> {
+  return page.waitForResponse((resposta) => {
+    const url = new URL(resposta.url());
+    return resposta.request().method() === 'GET' &&
+      url.pathname === '/api/eventos' &&
+      url.searchParams.get('de') === de &&
+      url.searchParams.get('ate') === ate &&
+      resposta.status() === 200;
+  });
 }
