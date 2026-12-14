@@ -1,0 +1,48 @@
+<section class="painel">
+  <header>
+    <h2 id="titulo-painel" tabindex="-1">{{ editando ? 'Editar aviso' : 'Novo aviso' }}</h2>
+    <button type="button" class="fechar" aria-label="Fechar" (click)="fechar()"><app-icone nome="fechar" /></button>
+  </header>
+  @if (erroCarregamento()) {
+    <app-alerta mensagem="Esse aviso não existe mais." />
+  } @else if (!editando || aviso()) {
+    @if (vencido()) { <p class="sub">Este aviso venceu e saiu do quadro. Mude ou apague a validade para ele voltar.</p> }
+    <form class="f" [formGroup]="formulario" (ngSubmit)="salvar()">
+      <div class="campo">
+        <label for="texto-aviso">Recado</label>
+        <textarea id="texto-aviso" maxlength="160" required formControlName="texto" [attr.aria-invalid]="erroDoTexto() ? 'true' : null" [attr.aria-describedby]="erroDoTexto() ? 'erro-texto-aviso' : null"></textarea>
+        @if (erroDoTexto(); as mensagem) { <p id="erro-texto-aviso" class="erro">{{ mensagem }}</p> }
+      </div>
+      <div class="dupla">
+        <div class="campo">
+          <label for="espaco-aviso">Espaço</label>
+          <select id="espaco-aviso" formControlName="espacoId" [attr.aria-invalid]="erroDoCampo('espacoId') ? 'true' : null" [attr.aria-describedby]="erroDoCampo('espacoId') ? 'erro-espaco-aviso' : null">
+            @if (espacos.pessoal(); as pessoal) { <option [ngValue]="pessoal.id">Pessoal</option> }
+            @if (espacos.trabalhosAtivos().length) { <optgroup label="Trabalho">@for (espaco of espacos.trabalhosAtivos(); track espaco.id) { <option [ngValue]="espaco.id">{{ espaco.nome }}</option> }</optgroup> }
+          </select>
+          @if (erroDoCampo('espacoId'); as mensagem) { <p id="erro-espaco-aviso" class="erro">{{ mensagem }}</p> }
+        </div>
+        <div class="campo">
+          <label for="validade-aviso">Validade (opcional)</label>
+          <input id="validade-aviso" type="date" formControlName="validade" [attr.aria-invalid]="erroDoCampo('validade') ? 'true' : null" [attr.aria-describedby]="erroDoCampo('validade') ? 'erro-validade-aviso' : null" />
+          @if (erroDoCampo('validade'); as mensagem) { <p id="erro-validade-aviso" class="erro">{{ mensagem }}</p> }
+        </div>
+      </div>
+      <fieldset class="campo">
+        <legend>Cor</legend>
+        <div class="cores">@for (cor of cores; track cor.chave) { <label><input type="radio" formControlName="cor" [value]="cor.chave" [attr.aria-label]="cor.nome" /><span [class]="'nota-p ' + cor.nome" style="min-height: 0; padding: 0; box-shadow: none"></span></label> }</div>
+        @if (erroDoCampo('cor'); as mensagem) { <p class="erro">{{ mensagem }}</p> }
+      </fieldset>
+      <label class="chk"><input type="checkbox" formControlName="fixado" />Fixar no topo e no Hoje</label>
+      @if (erro(); as mensagem) { <app-alerta [mensagem]="mensagem" /> }
+      <button class="btn" type="submit" [disabled]="enviando()">{{ editando ? 'Salvar' : 'Publicar aviso' }}</button>
+    </form>
+    @if (editando && aviso(); as salvo) {
+      <h3>Excluir</h3>
+      @if (confirmando()) {
+        <p>Excluir “{{ salvo.texto }}”? Isso não pode ser desfeito.</p>
+        <p class="acoes-d"><button type="button" class="btn sec perigo" (click)="excluir()">Excluir de vez</button><button type="button" class="btn sec" (click)="cancelarExclusao()">Cancelar</button></p>
+      } @else { <p><button type="button" class="btn sec perigo" (click)="excluir()"><app-icone nome="lixo" />Excluir aviso</button></p> }
+    }
+  } @else { <app-alerta [mensagem]="erro()" /> }
+</section>

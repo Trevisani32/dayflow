@@ -1,0 +1,5 @@
+.listas { display: grid; grid-template-columns: repeat(auto-fill,minmax(min(100%,300px),1fr)); gap: 20px; align-items: start; }
+.listas .bloco h2 { margin-bottom: 4px; }
+.listas .barra { margin: 10px 0 6px; height: 6px; }
+.peq { font-size: 14px; font-weight: 700; color: var(--muted); min-height: 36px; margin-top: 4px; }
+.l-pe { display: flex; gap: 16px; flex-wrap: wrap; }

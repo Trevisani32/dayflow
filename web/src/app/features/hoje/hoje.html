@@ -27,6 +27,9 @@
 @if (eventos.estado() === 'erro') {
   <app-alerta mensagem="Não foi possível carregar os eventos." />
 }
+@if (avisos.estado() === 'erro') {
+  <app-alerta mensagem="Não foi possível carregar os avisos." />
+}
 <div class="semana">
   @for (dia of semana(); track dia.data; let indice = $index) {
     <button type="button" class="dia-s" [class.hoje]="indice === 0" [attr.aria-label]="dia.rotulo" (click)="irParaDia(dia.data)">
@@ -54,5 +57,15 @@
     } @else if (prontoParaVazio()) {
       <p class="vazio">Nenhum evento nos próximos dias.</p>
     }
+  </section>
+  <section class="bloco b-6">
+    <h2>Avisos fixados <small><a routerLink="/avisos">ver todos</a></small></h2>
+    @if (fixados().length) {
+      <div class="mural mini">
+        @for (aviso of fixados(); track aviso.id) {
+          <app-nota [mini]="true" [aviso]="aviso" [nomeDoEspaco]="nomeDoEspaco(aviso.espacoId)" [cor]="cor(aviso)" (fixar)="avisos.fixar(aviso.id, $event)" (editar)="paineisDeAviso.abrir(aviso.id)" />
+        }
+      </div>
+    } @else if (avisosProntos()) { <p class="vazio">Nenhum aviso fixado.</p> }
   </section>
 </div>

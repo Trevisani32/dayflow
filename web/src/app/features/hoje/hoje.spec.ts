@@ -3,6 +3,8 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
 import { describe, expect, it, vi } from 'vitest';
 import { AtividadesService } from '../../core/atividades/atividades.service';
+import { Aviso } from '../../core/avisos/aviso';
+import { AvisosService } from '../../core/avisos/avisos.service';
 import { EventosService } from '../../core/calendario/eventos.service';
 import { Ocorrencia } from '../../core/calendario/evento';
 import { Atividade } from '../../core/atividades/atividade';
@@ -14,6 +16,7 @@ import { AvisoRapido } from '../../shared/aviso-rapido/aviso-rapido';
 import { Confete } from '../../shared/confete/confete';
 import { PaineisDeAtividade } from '../atividades/paineis-de-atividade';
 import { PaineisDeEvento } from '../calendario/paineis-de-evento';
+import { PaineisDeAviso } from '../avisos/paineis-de-aviso';
 import { Hoje } from './hoje';
 
 function atividade(parcial: Partial<Atividade> = {}): Atividade {
@@ -50,10 +53,15 @@ function ocorrencia(parcial: Partial<Ocorrencia> = {}): Ocorrencia {
   };
 }
 
+function avisoDoMural(parcial: Partial<Aviso> = {}): Aviso {
+  return { id: 1, espacoId: 1, texto: 'Recado fixado', cor: 'AMARELO', fixado: true, validade: null, criadoEm: '2026-12-10T10:00:00Z', atualizadoEm: '2026-12-10T10:00:00Z', ...parcial };
+}
+
 describe('Hoje', () => {
   function criar(
     lista: readonly Atividade[] = [],
     instante = new Date('2026-12-10T15:00:00Z'),
+    avisosIniciais: readonly Aviso[] = [],
   ): {
     fixture: ComponentFixture<Hoje>;
     mover: ReturnType<typeof vi.fn>;
@@ -65,6 +73,12 @@ describe('Hoje', () => {
     carregarEventos: ReturnType<typeof vi.fn>;
     confete: { soltar: ReturnType<typeof vi.fn> };
     aviso: { mostrar: ReturnType<typeof vi.fn> };
+    avisos: WritableSignal<readonly Aviso[]>;
+    estadoAvisos: WritableSignal<'vazio' | 'carregando' | 'pronto' | 'erro'>;
+    idsAvisos: WritableSignal<string | null>;
+    carregarAvisos: ReturnType<typeof vi.fn>;
+    fixarAviso: ReturnType<typeof vi.fn>;
+    paineisDeAviso: { abrir: ReturnType<typeof vi.fn> };
   } {
     const atividades = signal(lista);
     const ocorrencias = signal<readonly Ocorrencia[]>([]);
@@ -79,6 +93,12 @@ describe('Hoje', () => {
     const estadoEventos = signal<'vazio' | 'carregando' | 'pronto' | 'erro'>('pronto');
     const janela = signal<string | null>('1|2026-12-10|2026-12-16');
     const carregarEventos = vi.fn(() => ocorrencias());
+    const avisos = signal(avisosIniciais);
+    const estadoAvisos = signal<'vazio' | 'carregando' | 'pronto' | 'erro'>('pronto');
+    const idsAvisos = signal<string | null>('1');
+    const carregarAvisos = vi.fn(() => avisos());
+    const fixarAviso = vi.fn();
+    const paineisDeAviso = { abrir: vi.fn() };
     TestBed.configureTestingModule({
       imports: [Hoje],
       providers: [
@@ -112,9 +132,11 @@ describe('Hoje', () => {
             recarregar: vi.fn(),
           },
         },
+        { provide: AvisosService, useValue: { avisos, estado: estadoAvisos, idsCarregados: idsAvisos, carregar: carregarAvisos, fixar: fixarAviso } },
         { provide: Relogio, useValue: { agora } },
         { provide: PaineisDeAtividade, useValue: { abrirNova: nova, abrir: vi.fn() } },
         { provide: PaineisDeEvento, useValue: { abrir: vi.fn() } },
+        { provide: PaineisDeAviso, useValue: paineisDeAviso },
         provideRouter([]),
         { provide: Confete, useValue: confete },
         { provide: AvisoRapido, useValue: aviso },
@@ -122,7 +144,7 @@ describe('Hoje', () => {
     });
     const fixture = TestBed.createComponent(Hoje);
     fixture.detectChanges();
-    return { fixture, mover, nova, agora, ocorrencias, janela, estadoEventos, carregarEventos, confete, aviso };
+    return { fixture, mover, nova, agora, ocorrencias, janela, estadoEventos, carregarEventos, confete, aviso, avisos, estadoAvisos, idsAvisos, carregarAvisos, fixarAviso, paineisDeAviso };
   }
 
   it.each([
@@ -318,5 +340,49 @@ describe('Hoje', () => {
     const { fixture } = criar();
     expect(fixture.nativeElement.querySelector('a.btn.vidro')?.getAttribute('href')).toBe('/calendario');
     expect(fixture.nativeElement.querySelectorAll('.bento .b-3')).toHaveLength(2);
+  });
+  it('mostra só avisos fixados vigentes selecionados, em mural mini e na ordem', () => {
+    const { fixture } = criar([], undefined, [
+      avisoDoMural({ id: 1, texto: 'Comum', fixado: false }),
+      avisoDoMural({ id: 2, texto: 'Fixado antigo', criadoEm: '2026-12-09T10:00:00Z' }),
+      avisoDoMural({ id: 3, texto: 'Fixado novo', criadoEm: '2026-12-10T11:00:00Z' }),
+      avisoDoMural({ id: 4, texto: 'Vencido', validade: '2026-12-09' }),
+      avisoDoMural({ id: 5, texto: 'Outro espaço', espacoId: 2 }),
+    ]);
+    const notas = Array.from(fixture.nativeElement.querySelectorAll('.mural.mini app-nota') as NodeListOf<HTMLElement>);
+    expect(notas.map((nota) => nota.textContent?.trim())).toEqual([expect.stringContaining('Fixado novo'), expect.stringContaining('Fixado antigo')]);
+    expect(notas.every((nota) => nota.classList.contains('nota-mini'))).toBe(true);
+  });
+  it('só mostra vazio de avisos com resposta pronta da seleção atual', () => {
+    const { fixture, idsAvisos, estadoAvisos } = criar();
+    idsAvisos.set('2'); fixture.detectChanges();
+    expect(fixture.nativeElement.textContent).not.toContain('Nenhum aviso fixado.');
+    idsAvisos.set('1'); estadoAvisos.set('carregando'); fixture.detectChanges();
+    expect(fixture.nativeElement.textContent).not.toContain('Nenhum aviso fixado.');
+    estadoAvisos.set('pronto'); fixture.detectChanges();
+    expect(fixture.nativeElement.textContent).toContain('Nenhum aviso fixado.');
+  });
+  it('carrega avisos uma vez quando o serviço lê o signal de avisos', () => {
+    const { fixture, carregarAvisos, avisos } = criar();
+    expect(carregarAvisos).toHaveBeenCalledOnce();
+    expect(carregarAvisos).toHaveBeenCalledWith([1]);
+    avisos.set([avisoDoMural({ texto: 'Mudou' })]);
+    fixture.detectChanges();
+    expect(carregarAvisos).toHaveBeenCalledOnce();
+  });
+  it('desafixa o aviso pelo bloco do Hoje', () => {
+    const { fixture, fixarAviso } = criar([], undefined, [avisoDoMural()]);
+    (fixture.nativeElement.querySelector('.mural.mini [aria-pressed="true"]') as HTMLButtonElement).click();
+    expect(fixarAviso).toHaveBeenCalledWith(1, false);
+  });
+  it('abre o painel de aviso ao editar uma nota do mural', () => {
+    const { fixture, paineisDeAviso } = criar([], undefined, [avisoDoMural()]);
+    (fixture.nativeElement.querySelector('.mural.mini [aria-label="Editar o aviso"]') as HTMLButtonElement).click();
+    expect(paineisDeAviso.abrir).toHaveBeenCalledWith(1);
+  });
+  it('mantém o bloco de avisos b-6 com link para todos', () => {
+    const { fixture } = criar();
+    const bloco = fixture.nativeElement.querySelector('.bento .bloco.b-6');
+    expect(bloco?.querySelector('a')?.getAttribute('href')).toBe('/avisos');
   });
 });
