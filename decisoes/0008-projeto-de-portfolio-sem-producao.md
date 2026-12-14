@@ -1,6 +1,6 @@
 # ADR 0008 — Projeto de portfólio, sem produção
 
-- **Status:** Aceito
+- **Status:** Aceito; a parte "sem produção" (Fatia 02 e imagens arm64) foi substituída pelo [ADR 0011](0011-publicacao-para-a-familia.md) em 2026-12-14
 - **Data:** 2026-12-11
 
 ## Contexto

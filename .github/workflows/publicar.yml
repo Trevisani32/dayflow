@@ -1,0 +1,131 @@
+name: Publicar imagens
+on:
+  push:
+    branches: [main]
+    paths-ignore: ['**/*.md', 'decisoes/**']
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - .github/workflows/publicar.yml
+      - ops/**
+      - api/Dockerfile
+      - web/Dockerfile
+      - web/nginx.conf
+      - web/nginx/**
+      - api/pom.xml
+      - api/.mvn/**
+      - web/package.json
+      - web/package-lock.json
+permissions: { contents: read }
+concurrency:
+  group: publicar-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+jobs:
+  verificar-imagens:
+    if: ${{ github.event_name == 'pull_request' || (github.event_name == 'workflow_dispatch' && github.ref != 'refs/heads/main') }}
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix: { servico: [api, web] }
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with: { persist-credentials: false }
+      - id: operacao
+        run: |
+          echo "dono=${GITHUB_REPOSITORY_OWNER,,}" >> "$GITHUB_OUTPUT"
+          echo "hash=$(bash ops/producao/bin/hash-dos-arquivos.sh ops/producao ops/tunel ops/operador)" >> "$GITHUB_OUTPUT"
+      - uses: docker/setup-buildx-action@8d2750c68a42422c14e847fe6c8ac0403b4cbd6f # v3
+      - uses: docker/build-push-action@10e90e3645eae34f1e60eeb005ba3a3d33f178e8 # v6
+        with:
+          context: ./${{ matrix.servico }}
+          platforms: linux/arm64
+          push: false
+          provenance: false
+          labels: |
+            org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
+            org.opencontainers.image.revision=${{ github.sha }}
+            dayflow.operacao=${{ steps.operacao.outputs.hash }}
+          cache-from: type=gha,scope=${{ matrix.servico }}-arm64
+          cache-to: type=gha,mode=max,scope=${{ matrix.servico }}-arm64
+  publicar-imagens:
+    if: ${{ github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch') }}
+    permissions: { contents: read, packages: write }
+    runs-on: ${{ matrix.plataforma.runner }}
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        servico: [api, web]
+        plataforma:
+          - { arch: amd64, runner: ubuntu-24.04 }
+          - { arch: arm64, runner: ubuntu-24.04-arm }
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with: { persist-credentials: false }
+      - id: operacao
+        run: |
+          echo "dono=${GITHUB_REPOSITORY_OWNER,,}" >> "$GITHUB_OUTPUT"
+          echo "hash=$(bash ops/producao/bin/hash-dos-arquivos.sh ops/producao ops/tunel ops/operador)" >> "$GITHUB_OUTPUT"
+      - uses: docker/setup-buildx-action@8d2750c68a42422c14e847fe6c8ac0403b4cbd6f # v3
+      - uses: docker/login-action@c94ce9fb468520275223c153574b00df6fe4bcc9 # v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ github.token }}
+      - id: imagem
+        uses: docker/build-push-action@10e90e3645eae34f1e60eeb005ba3a3d33f178e8 # v6
+        with:
+          context: ./${{ matrix.servico }}
+          platforms: linux/${{ matrix.plataforma.arch }}
+          provenance: false
+          push: true
+          outputs: type=image,name=ghcr.io/${{ steps.operacao.outputs.dono }}/dayflow-${{ matrix.servico }},push-by-digest=true,name-canonical=true,push=true
+          labels: |
+            org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
+            org.opencontainers.image.revision=${{ github.sha }}
+            dayflow.operacao=${{ steps.operacao.outputs.hash }}
+          cache-from: type=gha,scope=${{ matrix.servico }}-${{ matrix.plataforma.arch }}
+          cache-to: type=gha,mode=max,scope=${{ matrix.servico }}-${{ matrix.plataforma.arch }}
+      - name: Guardar digest
+        run: |
+          test "${{ steps.imagem.outputs.digest }}" != ""
+          printf '%s' '${{ steps.imagem.outputs.digest }}' | grep -Ex 'sha256:[0-9a-f]{64}'
+          mkdir -p "$RUNNER_TEMP/digests"
+          printf '%s\n' '${{ steps.imagem.outputs.digest }}' > "$RUNNER_TEMP/digests/${{ matrix.servico }}-${{ matrix.plataforma.arch }}"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: digest-${{ matrix.servico }}-${{ matrix.plataforma.arch }}
+          path: ${{ runner.temp }}/digests/${{ matrix.servico }}-${{ matrix.plataforma.arch }}
+          retention-days: 1
+  combinar:
+    needs: publicar-imagens
+    if: ${{ github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch') }}
+    permissions: { contents: read, packages: write }
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with: { persist-credentials: false }
+      - id: operacao
+        run: |
+          echo "dono=${GITHUB_REPOSITORY_OWNER,,}" >> "$GITHUB_OUTPUT"
+          echo "hash=$(bash ops/producao/bin/hash-dos-arquivos.sh ops/producao ops/tunel ops/operador)" >> "$GITHUB_OUTPUT"
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with: { pattern: digest-*, merge-multiple: true, path: digests }
+      - uses: docker/setup-buildx-action@8d2750c68a42422c14e847fe6c8ac0403b4cbd6f # v3
+      - uses: docker/login-action@c94ce9fb468520275223c153574b00df6fe4bcc9 # v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ github.token }}
+      - name: Combinar manifestos
+        run: |
+          for servico in api web; do
+            amd64=$(cat "digests/$servico-amd64")
+            arm64=$(cat "digests/$servico-arm64")
+            docker buildx imagetools create -t "ghcr.io/${{ steps.operacao.outputs.dono }}/dayflow-$servico:sha-${{ github.sha }}" -t "ghcr.io/${{ steps.operacao.outputs.dono }}/dayflow-$servico:main" "ghcr.io/${{ steps.operacao.outputs.dono }}/dayflow-$servico@$amd64" "ghcr.io/${{ steps.operacao.outputs.dono }}/dayflow-$servico@$arm64"
+            docker buildx imagetools inspect --raw "ghcr.io/${{ steps.operacao.outputs.dono }}/dayflow-$servico:main" | jq -e '[.manifests[].platform | select(.os == "linux" and (.architecture == "amd64" or .architecture == "arm64"))] | length == 2'
+            digest=$(docker buildx imagetools inspect --raw "ghcr.io/${{ steps.operacao.outputs.dono }}/dayflow-$servico:main" | sha256sum | cut -d' ' -f1)
+            echo "$servico $digest" >> "$GITHUB_STEP_SUMMARY"
+          done

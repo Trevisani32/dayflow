@@ -6,6 +6,7 @@ import localePt from '@angular/common/locales/pt';
 import { registerLocaleData } from '@angular/common';
 import { AuthService } from './core/auth/auth.service';
 import { authInterceptor } from './core/auth/auth.interceptor';
+import { bordaInterceptor } from './core/http/borda.interceptor';
 import { PROVEDORES_DA_BUSCA } from './core/busca/busca';
 import { ProvedorDeAcoes } from './core/busca/provedor-de-acoes';
 import { ProvedorDeAtividades } from './core/busca/provedor-de-atividades';
@@ -48,7 +49,7 @@ export const appConfig = {
         },
       }),
     ),
-    provideHttpClient(withInterceptors([authInterceptor])),
+    provideHttpClient(withInterceptors([bordaInterceptor, authInterceptor])),
     provideServiceWorker('ngsw-worker.js', {
       enabled: !isDevMode(),
       registrationStrategy: 'registerWhenStable:30000',

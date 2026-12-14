@@ -1,0 +1,17 @@
+# Túnel da Cloudflare (só conexão de saída). A rede borda-cloudflare pode receber outros apps.
+name: tunel
+services:
+  cloudflared:
+    image: cloudflare/cloudflared:2026.12.0
+    command: tunnel --no-autoupdate --metrics 0.0.0.0:2000 run
+    env_file: ["${TUNEL_ENV:-/var/lib/dayflow/segredos/tunel.env}"]
+    restart: unless-stopped
+    networks:
+      borda: { ipv4_address: 10.203.0.2 }
+networks:
+  borda:
+    name: borda-cloudflare
+    ipam:
+      config:
+        - subnet: 10.203.0.0/27
+          ip_range: 10.203.0.16/28

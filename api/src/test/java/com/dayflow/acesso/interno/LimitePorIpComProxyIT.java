@@ -34,6 +34,17 @@ class LimitePorIpComProxyIT {
         assertThat(entrarComSenhaErrada("203.0.113.11")).isEqualTo(401);
     }
 
+    @Test
+    void agrupaIpv6DoMesmoPrefixoSessentaEQuatroDoProxy() throws Exception {
+        for (int tentativa = 0; tentativa < 50; tentativa++) {
+            assertThat(entrarComSenhaErrada(tentativa % 2 == 0 ? "2001:db8:10:20::1" : "2001:db8:10:20::2"))
+                    .isEqualTo(401);
+        }
+
+        assertThat(entrarComSenhaErrada("2001:db8:10:20::3")).isEqualTo(429);
+        assertThat(entrarComSenhaErrada("2001:db8:10:21::1")).isEqualTo(401);
+    }
+
     private int entrarComSenhaErrada(String ipDoCliente) throws IOException, InterruptedException {
         String corpo = "{\"email\":\"ip-" + UUID.randomUUID() + "@teste.local\",\"senha\":\"senha-errada\"}";
         HttpRequest requisicao = HttpRequest.newBuilder(URI.create("http://localhost:" + porta + "/api/auth/entrar"))
