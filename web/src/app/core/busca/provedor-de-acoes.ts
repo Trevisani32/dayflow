@@ -4,6 +4,7 @@ import { Observable, of } from 'rxjs';
 import { AparenciaService } from '../aparencia/aparencia.service';
 import { AuthService } from '../auth/auth.service';
 import { PaineisDeAtividade } from '../../features/atividades/paineis-de-atividade';
+import { PaineisDeEvento } from '../../features/calendario/paineis-de-evento';
 import { ItemDaBusca, ProvedorDaBusca } from './busca';
 import { combina } from './provedor-de-telas';
 
@@ -13,6 +14,7 @@ export class ProvedorDeAcoes implements ProvedorDaBusca {
   private readonly aparencia = inject(AparenciaService);
   private readonly auth = inject(AuthService);
   private readonly paineis = inject(PaineisDeAtividade);
+  private readonly paineisDeEvento = inject(PaineisDeEvento);
 
   itens(termo: string): Observable<readonly ItemDaBusca[]> {
     const escuro = document.documentElement.dataset['esc'] === 'dark';
@@ -24,6 +26,14 @@ export class ProvedorDeAcoes implements ProvedorDaBusca {
         icone: 'add',
         palavras: ['criar', 'tarefa', 'quadro'],
         executar: () => this.paineis.abrirNova(),
+      },
+      {
+        id: 'acao:evento',
+        grupo: 'acoes',
+        titulo: 'Novo evento',
+        icone: 'add',
+        palavras: ['criar', 'agenda', 'compromisso'],
+        executar: () => this.paineisDeEvento.abrirNovo(),
       },
       {
         id: 'acao:tema',

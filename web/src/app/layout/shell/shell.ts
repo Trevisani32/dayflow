@@ -1,14 +1,14 @@
 import { ChangeDetectionStrategy, Component, HostListener, inject } from '@angular/core';
 import { NavigationEnd, Router, RouterOutlet } from '@angular/router';
-import { MatDialog } from '@angular/material/dialog';
-import { filter, skip } from 'rxjs';
+import { MatDialog, MatDialogState } from '@angular/material/dialog';
+import { filter, skip, take } from 'rxjs';
 import { BuscaRapidaService } from '../../core/busca/busca-rapida.service';
 import { AvisoRapido } from '../../shared/aviso-rapido/aviso-rapido';
 import { Lateral } from '../lateral/lateral';
 import { NavegacaoInferior } from '../navegacao-inferior/navegacao-inferior';
 import { Topo } from '../topo/topo';
 import { Icone } from '../../shared/icone/icone';
-import { PaineisDeAtividade } from '../../features/atividades/paineis-de-atividade';
+import { Criacao } from '../criar/criacao';
 
 @Component({
   selector: 'app-shell',
@@ -21,7 +21,7 @@ export class Shell {
   private readonly router = inject(Router);
   private readonly busca = inject(BuscaRapidaService);
   private readonly aviso = inject(AvisoRapido);
-  readonly paineis = inject(PaineisDeAtividade);
+  readonly criacao = inject(Criacao);
   private abrindoBusca = false;
 
   constructor() {
@@ -40,7 +40,16 @@ export class Shell {
   }
 
   async abrirBusca(): Promise<void> {
-    if (this.abrindoBusca || this.dialogo.openDialogs.length) return;
+    if (this.abrindoBusca) return;
+    if (this.dialogo.openDialogs.some((dialogo) => dialogo.getState() === MatDialogState.CLOSING)) {
+      this.abrindoBusca = true;
+      this.dialogo.afterAllClosed.pipe(take(1)).subscribe(() => {
+        this.abrindoBusca = false;
+        void this.abrirBusca();
+      });
+      return;
+    }
+    if (this.dialogo.openDialogs.length) return;
     this.abrindoBusca = true;
     this.busca.abrir();
     try {

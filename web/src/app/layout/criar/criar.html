@@ -1,0 +1,14 @@
+<section class="painel">
+  <header>
+    <h2 id="titulo-painel" tabindex="-1">Criar</h2>
+    <button type="button" class="fechar" aria-label="Fechar" (click)="fechar()">
+      <app-icone nome="fechar" />
+    </button>
+  </header>
+  <div class="escolha">
+    <button type="button" (click)="escolher('atividade')">
+      Atividade <span>Vai para o quadro</span>
+    </button>
+    <button type="button" (click)="escolher('evento')">Evento <span>Entra no calendário</span></button>
+  </div>
+</section>

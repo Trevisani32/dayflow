@@ -3,14 +3,14 @@ import { NavigationEnd, Router } from '@angular/router';
 import { Subject } from 'rxjs';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { AparenciaService } from '../../core/aparencia/aparencia.service';
-import { PaineisDeAtividade } from '../../features/atividades/paineis-de-atividade';
+import { Criacao } from '../criar/criacao';
 import { Topo } from './topo';
 
 describe('Topo', () => {
   const eventos = new Subject<unknown>();
   const router = { url: '/configuracao', events: eventos };
   const aparencia = { alternarTema: vi.fn() };
-  const paineis = { abrirNova: vi.fn() };
+  const criacao = { abrir: vi.fn() };
   let fixture: ComponentFixture<Topo>;
 
   beforeEach(() => {
@@ -19,7 +19,7 @@ describe('Topo', () => {
       providers: [
         { provide: Router, useValue: router },
         { provide: AparenciaService, useValue: aparencia },
-        { provide: PaineisDeAtividade, useValue: paineis },
+        { provide: Criacao, useValue: criacao },
       ],
     });
     fixture = TestBed.createComponent(Topo);
@@ -60,6 +60,22 @@ describe('Topo', () => {
     expect(fixture.nativeElement.querySelector('h1')?.textContent?.trim()).toBe('Atividades');
   });
 
+  it('mostra Calendário na rota do calendário', () => {
+    fixture.detectChanges();
+    eventos.next(new NavigationEnd(1, '/calendario', '/calendario'));
+    fixture.detectChanges();
+
+    expect(fixture.nativeElement.querySelector('h1')?.textContent?.trim()).toBe('Calendário');
+  });
+
+  it('mostra o seletor de espaço na rota do calendário', () => {
+    fixture.detectChanges();
+    eventos.next(new NavigationEnd(1, '/calendario', '/calendario'));
+    fixture.detectChanges();
+
+    expect(fixture.nativeElement.querySelector('app-seletor-de-espaco')).not.toBeNull();
+  });
+
   it('mantem o seletor em uma atividade aberta pelo parametro', () => {
     fixture.detectChanges();
     eventos.next(new NavigationEnd(1, '/atividades?atividade=1', '/atividades?atividade=1'));
@@ -68,10 +84,10 @@ describe('Topo', () => {
     expect(fixture.nativeElement.querySelector('app-seletor-de-espaco')).not.toBeNull();
   });
 
-  it('abre uma nova atividade pelo botao + Novo', () => {
+  it('abre Criar pelo botao + Novo', () => {
     fixture.detectChanges();
     (fixture.nativeElement.querySelector('.novo') as HTMLButtonElement).click();
 
-    expect(paineis.abrirNova).toHaveBeenCalledOnce();
+    expect(criacao.abrir).toHaveBeenCalledOnce();
   });
 });

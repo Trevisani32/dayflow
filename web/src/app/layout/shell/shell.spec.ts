@@ -1,26 +1,31 @@
 import { signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { MatDialog } from '@angular/material/dialog';
+import { MatDialog, MatDialogState } from '@angular/material/dialog';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { provideRouter } from '@angular/router';
-import { of } from 'rxjs';
+import { of, Subject } from 'rxjs';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { AparenciaService } from '../../core/aparencia/aparencia.service';
 import { AuthService } from '../../core/auth/auth.service';
 import { BuscaRapidaService } from '../../core/busca/busca-rapida.service';
 import { EspacosService } from '../../core/espacos/espacos.service';
 import { SelecaoDeEspaco } from '../../core/espacos/selecao-de-espaco';
-import { PaineisDeAtividade } from '../../features/atividades/paineis-de-atividade';
+import { Criacao } from '../criar/criacao';
 import { AvisoRapido } from '../../shared/aviso-rapido/aviso-rapido';
 import { Shell } from './shell';
 
 describe('Shell', () => {
   const abrir = vi.fn(() => ({ afterClosed: () => of(undefined) }));
-  const dialogo = { openDialogs: [] as unknown[], open: abrir };
+  const fechados = new Subject<void>();
+  const dialogo = {
+    openDialogs: [] as { getState: () => MatDialogState }[],
+    open: abrir,
+    afterAllClosed: fechados,
+  };
   const snackbar = { open: vi.fn() };
   const aviso = { mostrar: vi.fn() };
   const busca = { abrir: vi.fn(), fechar: vi.fn() };
-  const paineis = { abrirNova: vi.fn() };
+  const criacao = { abrir: vi.fn() };
   let fixture: ComponentFixture<Shell>;
 
   function comCarregadorDePaleta(componente: Shell): { carregarPaleta: () => Promise<unknown> } {
@@ -46,7 +51,7 @@ describe('Shell', () => {
           provide: SelecaoDeEspaco,
           useValue: { selecao: signal({ tipo: 'tudo' }), selecionar: vi.fn() },
         },
-        { provide: PaineisDeAtividade, useValue: paineis },
+        { provide: Criacao, useValue: criacao },
       ],
     });
     fixture = TestBed.createComponent(Shell);
@@ -94,12 +99,25 @@ describe('Shell', () => {
   });
 
   it('não abre a busca quando há um diálogo aberto', () => {
-    dialogo.openDialogs.push({});
+    dialogo.openDialogs.push({ getState: () => MatDialogState.OPEN });
 
     fixture.componentInstance.abrirBusca();
 
     expect(busca.abrir).not.toHaveBeenCalled();
     expect(abrir).not.toHaveBeenCalled();
+  });
+
+  it('abre a busca depois que o diálogo em fechamento termina', async () => {
+    dialogo.openDialogs.push({ getState: () => MatDialogState.CLOSING });
+
+    void fixture.componentInstance.abrirBusca();
+
+    expect(abrir).not.toHaveBeenCalled();
+    dialogo.openDialogs.length = 0;
+    fechados.next();
+
+    await vi.waitFor(() => expect(abrir).toHaveBeenCalledOnce());
+    expect(busca.abrir).toHaveBeenCalledOnce();
   });
 
   it('abre a Paleta uma vez para duas chamadas enquanto ela carrega', async () => {
@@ -130,7 +148,7 @@ describe('Shell', () => {
     vi.spyOn(comCarregadorDePaleta(componente), 'carregarPaleta').mockReturnValue(carregamento);
 
     const abertura = componente.abrirBusca();
-    dialogo.openDialogs.push({});
+    dialogo.openDialogs.push({ getState: () => MatDialogState.OPEN });
     resolver!(class PaletaFalsa {});
     await abertura;
 
@@ -156,9 +174,10 @@ describe('Shell', () => {
     expect(abrir).toHaveBeenCalledOnce();
   });
 
-  it('abre uma nova atividade pelo botao flutuante', () => {
+  it('abre Criar pelo botao flutuante com o rótulo do item novo', () => {
     (fixture.nativeElement.querySelector('.fab') as HTMLButtonElement).click();
 
-    expect(paineis.abrirNova).toHaveBeenCalledOnce();
+    expect((fixture.nativeElement.querySelector('.fab') as HTMLButtonElement).getAttribute('aria-label')).toBe('Novo item');
+    expect(criacao.abrir).toHaveBeenCalledOnce();
   });
 });

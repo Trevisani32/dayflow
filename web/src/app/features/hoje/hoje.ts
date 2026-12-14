@@ -6,11 +6,22 @@ import {
   inject,
   untracked,
 } from '@angular/core';
+import { Router, RouterLink } from '@angular/router';
+import { EventosService, chaveDaJanela } from '../../core/calendario/eventos.service';
+import { diaDaSemanaCurto, diaPorExtenso, rotuloDoDia } from '../../core/calendario/datas-do-calendario';
+import { GrupoDaAgenda, ItemDoCalendario, itensDoPeriodo } from '../../core/calendario/itens-do-calendario';
 import { AuthService } from '../../core/auth/auth.service';
 import { sobreCor } from '../../core/aparencia/contraste';
 import { AtividadesService } from '../../core/atividades/atividades.service';
 import { Atividade } from '../../core/atividades/atividade';
-import { atrasada, paraHoje as filtrarParaHoje, textoDoAtraso } from '../../core/atividades/prazo';
+import {
+  atrasada,
+  dataCivil,
+  horaCivil,
+  paraHoje as filtrarParaHoje,
+  somarDias,
+  textoDoAtraso,
+} from '../../core/atividades/prazo';
 import { SelecaoDeEspaco } from '../../core/espacos/selecao-de-espaco';
 import { EspacosService } from '../../core/espacos/espacos.service';
 import { Relogio } from '../../core/tempo/relogio';
@@ -20,23 +31,30 @@ import { dataPorExtenso } from '../../shared/datas/data-por-extenso';
 import { saudacao } from '../../shared/datas/saudacao';
 import { Icone } from '../../shared/icone/icone';
 import { Alerta } from '../../shared/alerta/alerta';
+import { Agenda } from '../../shared/agenda/agenda';
 import { PaineisDeAtividade } from '../atividades/paineis-de-atividade';
+import { PaineisDeEvento } from '../calendario/paineis-de-evento';
 
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [Alerta, Icone],
+  imports: [Agenda, Alerta, Icone, RouterLink],
   templateUrl: './hoje.html',
+  styleUrl: './hoje.scss',
 })
 export class Hoje {
   private readonly auth = inject(AuthService);
   private readonly relogio = inject(Relogio);
   readonly atividades = inject(AtividadesService);
+  readonly eventos = inject(EventosService);
   readonly paineis = inject(PaineisDeAtividade);
+  readonly paineisDeEvento = inject(PaineisDeEvento);
   private readonly confete = inject(Confete);
   private readonly aviso = inject(AvisoRapido);
   readonly selecao = inject(SelecaoDeEspaco);
+  private readonly router = inject(Router);
   private readonly espacosService = inject(EspacosService);
   readonly agora = this.relogio.agora;
+  readonly hoje = computed(() => dataCivil(this.agora()));
   readonly data = computed(() => dataPorExtenso(this.agora()));
   readonly cumprimento = computed(() => saudacao(this.agora()));
   readonly visiveis = computed(() => {
@@ -54,16 +72,80 @@ export class Hoje {
   readonly percentual = computed(() =>
     this.total() ? Math.round((this.feitas() / this.total()) * 100) : 0,
   );
+  readonly itens = computed(() => {
+    const ids = this.selecao.idsSelecionados() ?? [];
+    const hoje = this.hoje();
+    return itensDoPeriodo(
+      this.eventos.ocorrencias(),
+      this.atividades.atividades(),
+      ids,
+      hoje,
+      somarDias(hoje, 6),
+    );
+  });
+  readonly eventosDeHoje = computed(() =>
+    (this.itens().get(this.hoje()) ?? []).filter((item) => item.tipo === 'evento'),
+  );
+  readonly prontoParaVazio = computed(() => {
+    const ids = this.selecao.idsSelecionados() ?? [];
+    return (
+      this.eventos.estado() === 'pronto' &&
+      this.eventos.janelaCarregada() === chaveDaJanela(ids, this.hoje(), somarDias(this.hoje(), 6))
+    );
+  });
   readonly resumo = computed(() => {
     const pendentes = this.pendentes();
-    if (!pendentes) return 'Nenhuma atividade pendente para hoje.';
-    return `${pendentes} ${pendentes === 1 ? 'atividade pede' : 'atividades pedem'} atenção hoje.`;
+    const atividades = pendentes
+      ? `${pendentes} ${pendentes === 1 ? 'atividade pede' : 'atividades pedem'} atenção hoje`
+      : 'Nenhuma atividade pendente para hoje';
+    const eventos = this.eventosDeHoje().length;
+    return eventos
+      ? `${atividades} e ${eventos} ${eventos === 1 ? 'evento' : 'eventos'} na agenda.`
+      : `${atividades}.`;
+  });
+  readonly proximo = computed(() => {
+    const hora = horaCivil(this.agora());
+    const hoje = this.eventosDeHoje().find((item) => item.hora && item.hora >= hora);
+    if (hoje) return `${hoje.titulo} às ${hoje.hora}`;
+    const amanha = (this.itens().get(somarDias(this.hoje(), 1)) ?? []).find(
+      (item) => item.tipo === 'evento',
+    );
+    return amanha ? `amanhã, ${amanha.titulo}${amanha.hora ? ` às ${amanha.hora}` : ''}` : null;
+  });
+  readonly semana = computed(() =>
+    Array.from({ length: 7 }, (_, indice) => {
+      const data = somarDias(this.hoje(), indice);
+      const itens = this.itens().get(data) ?? [];
+      return {
+        data,
+        curto: indice === 0 ? 'Hoje' : diaDaSemanaCurto(data),
+        numero: String(Number(data.slice(8))),
+        rotulo: `${diaPorExtenso(data)}: ${itens.length} ${itens.length === 1 ? 'item' : 'itens'}`,
+        itens,
+      };
+    }),
+  );
+  readonly proximosDias = computed<readonly GrupoDaAgenda[]>(() => {
+    let restantes = 5;
+    return Array.from({ length: 7 }, (_, indice) => somarDias(this.hoje(), indice)).flatMap((data) => {
+      if (!restantes) return [];
+      const itens = (this.itens().get(data) ?? []).filter((item) => item.tipo === 'evento').slice(0, restantes);
+      restantes -= itens.length;
+      return itens.length
+        ? [{ chave: data, titulo: rotuloDoDia(data, this.hoje()), itens }]
+        : [];
+    });
   });
 
   constructor() {
     effect(() => {
       const ids = this.selecao.idsSelecionados();
       if (ids?.length) untracked(() => void this.atividades.carregar(ids));
+    });
+    effect(() => {
+      const ids = this.selecao.idsSelecionados();
+      const dia = this.hoje();
+      if (ids?.length) untracked(() => void this.eventos.carregar(ids, dia, somarDias(dia, 6)));
     });
   }
 
@@ -75,7 +157,7 @@ export class Hoje {
     return this.espacosService.espacos().find((espaco) => espaco.id === id)?.nome ?? '';
   }
 
-  cor(atividade: Atividade): string {
+  cor(atividade: Pick<Atividade, 'espacoId'>): string {
     return (
       this.espacosService.espacos().find((espaco) => espaco.id === atividade.espacoId)?.cor ??
       'var(--acc)'
@@ -94,6 +176,15 @@ export class Hoje {
   }
   itensFeitos(atividade: Atividade): number {
     return atividade.itens.filter((item) => item.feito).length;
+  }
+
+  abrirItem(item: ItemDoCalendario): void {
+    if (item.tipo === 'evento') this.paineisDeEvento.abrir(item.id);
+    else this.paineis.abrir(item.id);
+  }
+
+  irParaDia(data: string): void {
+    void this.router.navigate(['/calendario'], { queryParams: { dia: data } });
   }
 
   async alternar(atividade: Atividade, evento: Event): Promise<void> {
