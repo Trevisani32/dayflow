@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { entrarNoHoje, semRolagemHorizontal } from './apoio';
+import { criarAviso, criarLista, entrarComContaNova, entrarNoHoje, semRolagemHorizontal } from './apoio';
 
 test('Hoje não tem rolagem horizontal e lateral fica escondida', async ({ page }) => {
   await entrarNoHoje(page);
@@ -16,9 +16,10 @@ test('Aparência não tem rolagem horizontal', async ({ page }) => {
   await page.goto('/aparencia');
   await semRolagemHorizontal(page);
 });
-test('navegação inferior tem cinco itens sem sobreposição e painel abre como folha', async ({ page }) => {
+test('navegação inferior tem quatro itens sem sobreposição e painel abre como folha', async ({ page }) => {
   await entrarNoHoje(page);
-  await expect(page.locator('.inferior a')).toHaveCount(5);
+  await expect(page.locator('.inferior a')).toHaveCount(4);
+  await expect(page.locator('.inferior a span')).toHaveText(['Hoje', 'Quadro', 'Agenda', 'Mais']);
   const limites = await page.locator('.inferior a span').evaluateAll((elementos) =>
     elementos.map((elemento) => {
       const retangulo = elemento.getBoundingClientRect();
@@ -33,6 +34,16 @@ test('navegação inferior tem cinco itens sem sobreposição e painel abre como
   await expect(page.locator('.painel-baixo')).toBeVisible();
   await expect(page.locator('.painel-baixo')).toHaveCSS('width', '375px');
 });
+test('Mais leva a Avisos, Checklists, Configuração e Aparência', async ({ page }) => {
+  await entrarNoHoje(page);
+  await page.locator('.inferior').getByRole('link', { name: 'Mais', exact: true }).click();
+  await expect(page).toHaveURL(/\/mais$/);
+  await expect(page.getByRole('heading', { name: 'Mais', exact: true })).toBeVisible();
+  await expect(page.locator('.mais-g a')).toHaveCount(4);
+  await page.locator('.mais-g a', { hasText: 'Recados do mural' }).click();
+  await expect(page).toHaveURL(/\/avisos$/);
+  await expect(page.locator('.inferior').getByRole('link', { name: 'Mais', exact: true })).toHaveAttribute('aria-current', 'page');
+});
 test('Atividades não tem rolagem horizontal', async ({ page }) => {
   await entrarNoHoje(page);
   await page.goto('/atividades');
@@ -41,5 +52,21 @@ test('Atividades não tem rolagem horizontal', async ({ page }) => {
 test('Calendário não tem rolagem horizontal', async ({ page }) => {
   await entrarNoHoje(page);
   await page.goto('/calendario');
+  await semRolagemHorizontal(page);
+});
+test('Avisos não tem rolagem horizontal', async ({ page, request }) => {
+  await entrarComContaNova(page, request);
+  await criarAviso(page, { texto: 'Sem rolagem um' });
+  await criarAviso(page, { texto: 'Sem rolagem dois' });
+  await semRolagemHorizontal(page);
+});
+test('Checklists não tem rolagem horizontal', async ({ page, request }) => {
+  await entrarComContaNova(page, request);
+  await criarLista(page, { nome: 'Sem rolagem', itens: ['A', 'B', 'C'] });
+  await semRolagemHorizontal(page);
+});
+test('Mais não tem rolagem horizontal', async ({ page }) => {
+  await entrarNoHoje(page);
+  await page.goto('/mais');
   await semRolagemHorizontal(page);
 });
