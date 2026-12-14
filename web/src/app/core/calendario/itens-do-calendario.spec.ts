@@ -1,0 +1,58 @@
+import { describe, expect, it } from 'vitest';
+import type { Atividade } from '../atividades/atividade';
+import type { Ocorrencia } from './evento';
+import {
+  compararItens,
+  ItemDoCalendario,
+  itensDoPeriodo,
+  rotuloDoItem,
+  textoDaRepeticao,
+} from './itens-do-calendario';
+
+function atividade(parcial: Partial<Atividade> = {}): Atividade {
+  return { id: 8, espacoId: 1, titulo: 'Prazo', descricao: null, prazo: '2030-05-10', prazoHora: null, prioridade: 'MEDIA', coluna: 'A_FAZER', etiquetas: [], itens: [], iniciadaEm: null, concluidaEm: null, criadoEm: '', atualizadoEm: '', ...parcial };
+}
+function ocorrencia(parcial: Partial<Ocorrencia> = {}): Ocorrencia {
+  return { eventoId: 1, espacoId: 1, titulo: 'Evento', data: '2030-05-10', inicio: null, fim: null, local: null, repeticao: null, ...parcial };
+}
+function itens(ocorrencias: readonly Ocorrencia[] = [], atividades: readonly Atividade[] = []) {
+  return itensDoPeriodo(ocorrencias, atividades, [1], '2030-05-01', '2030-05-31');
+}
+
+describe('itens do calendário', () => {
+  it('junta ocorrência e prazo no mesmo dia', () => expect(itens([ocorrencia()], [atividade()]).get('2030-05-10')?.map((item) => item.tipo)).toEqual(['evento', 'prazo']));
+  it('exclui atividade feita', () => expect(itens([], [atividade({ coluna: 'FEITO' })]).size).toBe(0));
+  it('exclui atividade sem prazo', () => expect(itens([], [atividade({ prazo: null })]).size).toBe(0));
+  it('exclui espaço fora da seleção', () => expect(itensDoPeriodo([ocorrencia({ espacoId: 2 })], [], [1], '2030-05-01', '2030-05-31').size).toBe(0));
+  it('exclui datas fora do período', () => expect(itensDoPeriodo([ocorrencia({ data: '2030-06-01' })], [], [1], '2030-05-01', '2030-05-31').size).toBe(0));
+  it('ordena dia inteiro, prazo, oito e nove horas', () => {
+    const entrada: ItemDoCalendario[] = [
+      { chave: 'prazo:8', tipo: 'prazo', id: 8, espacoId: 1, titulo: 'A prazo com hora', data: '2030-05-10', hora: '10:00', fim: '10:00', local: null, repeticao: null },
+      { chave: 'evento:3:2030-05-10', tipo: 'evento', id: 3, espacoId: 1, titulo: 'Evento oito', data: '2030-05-10', hora: '08:00', fim: null, local: null, repeticao: null },
+      { chave: 'evento:2:2030-05-10', tipo: 'evento', id: 2, espacoId: 1, titulo: 'Evento nove', data: '2030-05-10', hora: '09:00', fim: null, local: null, repeticao: null },
+      { chave: 'evento:4:2030-05-10', tipo: 'evento', id: 4, espacoId: 1, titulo: 'Z evento dia todo', data: '2030-05-10', hora: null, fim: null, local: null, repeticao: null },
+    ];
+    expect([...entrada].sort(compararItens).map((item) => item.titulo)).toEqual([
+      'Z evento dia todo',
+      'A prazo com hora',
+      'Evento oito',
+      'Evento nove',
+    ]);
+  });
+  it('desempata eventos na mesma hora pelo título', () =>
+    expect(itens([ocorrencia({ titulo: 'Zeta', inicio: '09:00' }), ocorrencia({ eventoId: 2, titulo: 'Alfa', inicio: '09:00' })]).get('2030-05-10')?.map((item) => item.titulo)).toEqual(['Alfa', 'Zeta']));
+  it('mantém hora do prazo para exibição', () => {
+    const prazo = itens([], [atividade({ prazoHora: '10:00' })]).get('2030-05-10')![0]!;
+    expect([prazo.hora, prazo.fim]).toEqual(['10:00', '10:00']);
+  });
+  it('dá chaves diferentes às ocorrências da mesma série', () =>
+    expect([...itens([ocorrencia({ data: '2030-05-10' }), ocorrencia({ data: '2030-05-11' })]).values()].flat().map((item) => item.chave)).toEqual(['evento:1:2030-05-10', 'evento:1:2030-05-11']));
+  it('dá rótulos de prazo e eventos', () =>
+    expect([
+      rotuloDoItem({ chave: 'p', tipo: 'prazo', id: 1, espacoId: 1, titulo: 'Pagar', data: '2030-05-10', hora: null, fim: null, local: null, repeticao: null }),
+      rotuloDoItem({ chave: 'e', tipo: 'evento', id: 2, espacoId: 1, titulo: 'Reunião', data: '2030-05-10', hora: '09:00', fim: null, local: null, repeticao: null }),
+      rotuloDoItem({ chave: 'e:2', tipo: 'evento', id: 3, espacoId: 1, titulo: 'Evento', data: '2030-05-10', hora: null, fim: null, local: null, repeticao: null }),
+    ]).toEqual(['Prazo: Pagar', '09:00 Reunião', 'Evento']));
+  it('traduz todas as repetições', () => expect(['DIARIA', 'SEMANAL', 'MENSAL', 'ANUAL'].map((repeticao) => textoDaRepeticao(repeticao as 'DIARIA'))).toEqual(['todo dia', 'toda semana', 'todo mês', 'todo ano']));
+  it('não cria chaves para dias vazios', () => expect(itens([ocorrencia({ data: '2030-05-10' })]).has('2030-05-11')).toBe(false));
+});

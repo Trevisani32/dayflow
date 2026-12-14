@@ -1,0 +1,91 @@
+<section class="painel">
+  <header>
+    <h2 id="titulo-painel" tabindex="-1">{{ editando ? 'Editar evento' : 'Novo evento' }}</h2>
+    <button type="button" class="fechar" aria-label="Fechar" (click)="fechar()">
+      <app-icone nome="fechar" />
+    </button>
+  </header>
+  @if (erroCarregamento()) {
+    <app-alerta mensagem="Esse evento não existe mais." />
+  } @else if (!editando || evento()) {
+    <form class="f" [formGroup]="formulario" (ngSubmit)="salvar()">
+      <div class="campo">
+        <label for="titulo-evento">Título</label>
+        <input id="titulo-evento" maxlength="120" formControlName="titulo" [attr.aria-invalid]="erroDoTitulo() ? 'true' : null" [attr.aria-describedby]="erroDoTitulo() ? 'erro-titulo-evento' : null" />
+        @if (erroDoTitulo(); as mensagem) { <p id="erro-titulo-evento" class="erro">{{ mensagem }}</p> }
+      </div>
+      <div class="dupla">
+        <div class="campo">
+          <label for="espaco-evento">Espaço</label>
+          <select id="espaco-evento" formControlName="espacoId" [attr.aria-invalid]="erroDoCampo('espacoId') ? 'true' : null" [attr.aria-describedby]="erroDoCampo('espacoId') ? 'erro-espaco-evento' : null">
+            @if (espacos.pessoal(); as pessoal) { <option [ngValue]="pessoal.id">Pessoal</option> }
+            @if (espacos.trabalhosAtivos().length) {
+              <optgroup label="Trabalho">
+                @for (espaco of espacos.trabalhosAtivos(); track espaco.id) { <option [ngValue]="espaco.id">{{ espaco.nome }}</option> }
+              </optgroup>
+            }
+          </select>
+          @if (erroDoCampo('espacoId'); as mensagem) { <p id="erro-espaco-evento" class="erro">{{ mensagem }}</p> }
+        </div>
+        <div class="campo">
+          <label for="data-evento">Data</label>
+          <input id="data-evento" type="date" formControlName="data" [attr.aria-invalid]="erroDaData() ? 'true' : null" [attr.aria-describedby]="erroDaData() ? 'erro-data-evento' : null" />
+          @if (erroDaData(); as mensagem) { <p id="erro-data-evento" class="erro">{{ mensagem }}</p> }
+        </div>
+      </div>
+      <div class="dupla">
+        <div class="campo">
+          <label for="inicio-evento">Início</label>
+          <input id="inicio-evento" type="time" formControlName="inicio" [attr.aria-invalid]="erroDoCampo('inicio') ? 'true' : null" [attr.aria-describedby]="erroDoCampo('inicio') ? 'erro-inicio-evento' : null" />
+          @if (erroDoCampo('inicio'); as mensagem) { <p id="erro-inicio-evento" class="erro">{{ mensagem }}</p> }
+        </div>
+        <div class="campo">
+          <label for="fim-evento">Fim</label>
+          <input id="fim-evento" type="time" formControlName="fim" [attr.aria-invalid]="erroDoFim() ? 'true' : null" [attr.aria-describedby]="erroDoFim() ? 'erro-fim-evento' : null" />
+          @if (erroDoFim(); as mensagem) { <p id="erro-fim-evento" class="erro">{{ mensagem }}</p> }
+        </div>
+      </div>
+      <div class="campo">
+        <label for="local-evento">Local</label>
+        <input id="local-evento" maxlength="120" formControlName="local" [attr.aria-invalid]="erroDoCampo('local') ? 'true' : null" [attr.aria-describedby]="erroDoCampo('local') ? 'erro-local-evento' : null" />
+        @if (erroDoCampo('local'); as mensagem) { <p id="erro-local-evento" class="erro">{{ mensagem }}</p> }
+      </div>
+      <div class="campo">
+        <label for="descricao-evento">Descrição</label>
+        <textarea id="descricao-evento" maxlength="2000" formControlName="descricao" [attr.aria-invalid]="erroDoCampo('descricao') ? 'true' : null" [attr.aria-describedby]="erroDoCampo('descricao') ? 'erro-descricao-evento' : null"></textarea>
+        @if (erroDoCampo('descricao'); as mensagem) { <p id="erro-descricao-evento" class="erro">{{ mensagem }}</p> }
+      </div>
+      <div class="dupla">
+        <div class="campo">
+          <label for="repeticao-evento">Repetir</label>
+          <select id="repeticao-evento" formControlName="repeticao">
+            <option [ngValue]="null">Não repete</option>
+            @for (repeticao of repeticoes; track repeticao.chave) { <option [ngValue]="repeticao.chave">{{ repeticao.nome }}</option> }
+          </select>
+        </div>
+        @if (formulario.controls.repeticao.value) {
+          <div class="campo">
+            <label for="repete-ate-evento">Até (opcional)</label>
+            <input id="repete-ate-evento" type="date" formControlName="repeteAte" [attr.aria-invalid]="erroDoCampo('repeteAte') ? 'true' : null" [attr.aria-describedby]="erroDoCampo('repeteAte') ? 'erro-repete-ate-evento' : null" />
+            @if (erroDoCampo('repeteAte'); as mensagem) { <p id="erro-repete-ate-evento" class="erro">{{ mensagem }}</p> }
+          </div>
+        }
+      </div>
+      @if (formulario.controls.repeticao.value) { <p class="sub">A repetição conta a partir da data. Editar ou excluir vale para todas as repetições.</p> }
+      <p class="sub">Sem horário, o evento vale pelo dia todo.</p>
+      <app-alerta [mensagem]="erro()" />
+      <button class="btn" type="submit" [disabled]="enviando()">{{ editando ? 'Salvar' : 'Criar evento' }}</button>
+    </form>
+    @if (editando && evento(); as salvo) {
+      <h3>Excluir</h3>
+      @if (confirmando()) {
+        <p>Excluir “{{ salvo.titulo }}”? Isso não pode ser desfeito.</p>
+        <p class="acoes-d"><button type="button" class="btn sec perigo" (click)="excluir()">Excluir de vez</button><button type="button" class="btn sec" (click)="cancelarExclusao()">Cancelar</button></p>
+      } @else {
+        <p><button type="button" class="btn sec perigo" (click)="excluir()"><app-icone nome="lixo" />Excluir evento{{ salvo.repeticao ? ' (todas as repetições)' : '' }}</button></p>
+      }
+    }
+  } @else {
+    <app-alerta [mensagem]="erro()" />
+  }
+</section>

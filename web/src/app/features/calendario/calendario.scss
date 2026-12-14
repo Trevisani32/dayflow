@@ -1,0 +1,164 @@
+.cal {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 330px;
+  gap: 20px;
+  align-items: start;
+}
+
+.cal-topo {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 14px;
+  flex-wrap: wrap;
+}
+
+.cal-topo h2 {
+  margin: 0 auto 0 0;
+  font-size: 26px;
+  letter-spacing: -0.03em;
+}
+
+.cal-topo h2::first-letter {
+  text-transform: uppercase;
+}
+
+.cal-topo .abas button {
+  min-height: 36px;
+  padding: 6px 12px;
+}
+
+.mes {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  border: 1px solid var(--line);
+  border-radius: var(--r);
+  overflow: hidden;
+  background: var(--line);
+  gap: 1px;
+  box-shadow: var(--sombra);
+}
+
+.mes .sem {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--muted);
+  padding: 8px;
+  background: var(--sup2);
+}
+
+.cel {
+  border: 0;
+  background: var(--sup);
+  min-height: 108px;
+  padding: 6px;
+  text-align: left;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  align-items: stretch;
+  transition: background-color 0.15s;
+}
+
+.cel:hover {
+  background: var(--sup2);
+}
+
+.cel .n {
+  font-size: 13px;
+  font-weight: 700;
+  width: 28px;
+  height: 28px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  flex: none;
+}
+
+.cel.fora {
+  background: var(--sup2);
+}
+
+.cel.fora .n {
+  color: var(--muted);
+}
+
+.cel.hoje .n {
+  background: var(--acc);
+  color: var(--on-acc);
+}
+
+.cel[aria-pressed=true] {
+  box-shadow: inset 0 0 0 2px var(--acc);
+}
+
+.ce {
+  font-size: 13px;
+  line-height: 1.3;
+  padding: 2px 7px;
+  border-radius: 7px;
+  background: color-mix(in oklab, var(--c) 16%, transparent);
+  border-left: 3px solid var(--c);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.mais-n {
+  font-size: 13px;
+  color: var(--muted);
+  padding-left: 6px;
+}
+
+.pontos {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-top: auto;
+}
+
+.pontos i {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--c);
+}
+
+.cel .pontos {
+  display: none;
+  margin-top: 2px;
+  padding-left: 4px;
+}
+
+@media (max-width: 959px) {
+  .cal {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 760px) {
+  .cel {
+    min-height: 58px;
+    padding: 4px;
+  }
+
+  .cel .ce,
+  .cel .mais-n {
+    display: none;
+  }
+
+  .cel .pontos {
+    display: flex;
+  }
+}
+
+@media (max-width: 600px) {
+  .pontos {
+    justify-content: center;
+  }
+
+  .pontos i {
+    width: 7px;
+    height: 7px;
+  }
+}

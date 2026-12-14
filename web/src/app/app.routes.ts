@@ -42,6 +42,13 @@ export const routes: Routes = [
           import('./features/atividades/atividades').then((modulo) => modulo.AtividadesTela),
       },
       {
+        path: 'calendario',
+        title: 'Calendário | DayFlow',
+        data: { titulo: 'Calendário', seletorDeEspaco: true },
+        loadComponent: () =>
+          import('./features/calendario/calendario').then((modulo) => modulo.CalendarioTela),
+      },
+      {
         path: 'configuracao',
         title: 'Configuração | DayFlow',
         data: { titulo: 'Configuração' },

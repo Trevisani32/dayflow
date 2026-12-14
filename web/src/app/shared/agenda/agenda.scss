@@ -1,0 +1,67 @@
+.ag {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  column-gap: 16px;
+  align-items: baseline;
+}
+
+.ag h3 {
+  grid-column: 1 / -1;
+  font-size: 13px;
+  margin: 14px 0 2px;
+  color: var(--muted);
+  font-weight: 700;
+  font-family: var(--font);
+}
+
+.ag h3:first-child {
+  margin-top: 0;
+}
+
+.ag h3::first-letter {
+  text-transform: uppercase;
+}
+
+.ag .h {
+  font-weight: 800;
+  font-size: 18px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  padding: 6px 0;
+  letter-spacing: -0.01em;
+  font-family: var(--titulo);
+}
+
+.ag .h.pq {
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--muted);
+}
+
+.ag .ev {
+  padding: 6px 0 6px 12px;
+  display: grid;
+  gap: 2px;
+  border-left: 3px solid var(--c);
+}
+
+.ag .ev b {
+  font-weight: 600;
+}
+
+.ag button.ev {
+  font: inherit;
+  color: inherit;
+  text-align: left;
+  background: none;
+  border: 0;
+  border-left: 3px solid var(--c);
+  border-radius: 0;
+  cursor: pointer;
+  width: 100%;
+}
+
+.ag button.ev:hover b {
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}

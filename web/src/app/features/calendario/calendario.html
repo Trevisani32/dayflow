@@ -1,0 +1,54 @@
+<div class="cal-topo">
+  <h2>{{ titulo() }}</h2>
+  @if (vista() !== 'agenda') {
+    <button type="button" class="btn sec min" [attr.aria-label]="vista() === 'mes' ? 'Mês anterior' : 'Semana anterior'" [disabled]="noInicio()" (click)="andar(-1)"><app-icone nome="esq" /></button>
+    <button type="button" class="btn sec min" [attr.aria-label]="vista() === 'mes' ? 'Próximo mês' : 'Próxima semana'" [disabled]="noFim()" (click)="andar(1)"><app-icone nome="dir" /></button>
+  }
+  <button type="button" class="btn sec min" (click)="irParaHoje()">Hoje</button>
+  <div class="abas" role="group" aria-label="Visão">
+    @for (opcao of vistas; track opcao.chave) {
+      <button type="button" style="--c: var(--ink); --on: var(--bg)" [attr.aria-pressed]="vista() === opcao.chave" (click)="trocarVista(opcao.chave)">{{ opcao.nome }}</button>
+    }
+  </div>
+</div>
+@if (eventos.estado() === 'erro') {
+  <app-alerta mensagem="Não foi possível carregar os eventos." />
+  <button type="button" class="btn sec" (click)="eventos.recarregar()">Tentar de novo</button>
+}
+@if (atividades.estado() === 'erro') {
+  <app-alerta mensagem="Não foi possível carregar as atividades." />
+  <button type="button" class="btn sec" (click)="atividades.recarregar()">Tentar de novo</button>
+}
+@if (vista() === 'agenda') {
+  <section class="bloco">
+    @if (gruposDaAgenda().length) {
+      <app-agenda [grupos]="gruposDaAgenda()" (escolher)="abrirItem($event)" />
+    } @else if (pronto()) {
+      <p class="vazio">Nada nos próximos 14 dias.</p>
+    }
+  </section>
+} @else {
+  <div class="cal">
+    <div class="mes">
+      @for (nome of DIAS; track nome) { <div class="sem">{{ nome }}</div> }
+      @for (celula of celulas(); track celula.data) {
+        <button type="button" class="cel" [class.fora]="celula.fora" [class.hoje]="celula.data === hoje()" [disabled]="celula.foraDosLimites" [attr.aria-pressed]="celula.data === diaSelecionado()" [attr.aria-label]="celula.rotulo" (click)="selecionar(celula.data)">
+          <span class="n">{{ celula.numero }}</span>
+          @for (item of celula.itens.slice(0, 3); track item.chave) { <span class="ce" [style.--c]="cor(item.espacoId)">{{ rotuloDoItem(item) }}</span> }
+          @if (celula.itens.length > 3) { <span class="mais-n">+{{ celula.itens.length - 3 }}</span> }
+          <span class="pontos">@for (item of celula.itens.slice(0, 4); track item.chave) { <i [style.--c]="cor(item.espacoId)"></i> }</span>
+        </button>
+      }
+    </div>
+    <section class="bloco">
+      <h2>{{ tituloDoDia() }}</h2>
+      @if (itensDoSelecionado().length) {
+        <app-agenda [grupos]="grupoDoSelecionado()" (escolher)="abrirItem($event)" />
+      } @else if (pronto()) {
+        <p class="vazio">Nada marcado neste dia.</p>
+      }
+      <p><button type="button" class="btn sec min" (click)="paineisDeEvento.abrirNovo(diaSelecionado())"><app-icone nome="add" />Evento neste dia</button></p>
+      <p class="sub">O calendário junta eventos e prazos de atividades, cada um com a cor do seu espaço.</p>
+    </section>
+  </div>
+}
