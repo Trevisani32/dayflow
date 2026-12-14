@@ -39,7 +39,10 @@ case "$nome" in
     umask 077; printf 'TUNNEL_TOKEN=%s\n' "$valor" > "$DAYFLOW_SEGREDOS/tunel.env"; chmod 600 "$DAYFLOW_SEGREDOS/tunel.env"
     ;;
   destinatario-backup)
-    [[ "$valor" =~ ^age1[0-9a-z]{58}$ ]] || { erro 'valor inválido'; exit 2; }
+    # X25519 (age1 + 58) ou pós-quântica (age1pq1..., ~1959 caracteres, padrão do age 1.4)
+    if [[ "$valor" =~ ^age1[0-9a-z]{58}$ ]]; then :
+    elif [[ "$valor" =~ ^age1pq1[0-9a-z]+$ ]] && (( ${#valor} >= 1900 && ${#valor} <= 2100 )); then :
+    else erro 'valor inválido'; exit 2; fi
     printf '%s\n' "$valor" > "$DAYFLOW_SEGREDOS/destinatario-backup.txt"; chmod 644 "$DAYFLOW_SEGREDOS/destinatario-backup.txt"
     ;;
 esac
