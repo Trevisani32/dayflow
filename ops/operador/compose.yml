@@ -1,0 +1,24 @@
+# Operador da produção: sonda o GHCR, implanta, faz backup e avisa. Sem porta.
+# Sem name: de propósito; use sempre -p dayflow-operador. Volumes externos: down -v não os apaga.
+services:
+  operador:
+    image: dayflow-operador:${OPERADOR_TAG:?defina OPERADOR_TAG (sha-<commit da main>)}
+    container_name: dayflow-operador
+    pull_policy: never
+    restart: unless-stopped
+    stop_grace_period: 15m
+    read_only: true
+    tmpfs: ["/tmp:size=512m"]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    environment: { TZ: America/Sao_Paulo, DOCKER_CONFIG: /tmp/.docker }
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+      - estado:/var/lib/dayflow/estado
+      - segredos:/var/lib/dayflow/segredos
+      - backups:/var/lib/dayflow/backups
+    logging: { driver: json-file, options: { max-size: 10m, max-file: "3" } }
+volumes:
+  estado: { name: dayflow-operador-estado, external: true }
+  segredos: { name: dayflow-operador-segredos, external: true }
+  backups: { name: dayflow-operador-backups, external: true }

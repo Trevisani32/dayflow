@@ -14,7 +14,7 @@ services:
       MAIL_STARTTLS: "false"
   mailpit:
     image: axllent/mailpit:v1.33.0
-    ports: ["8029:8025"]
+    ports: ["${E2E_MAILPIT_PORTA:-8029}:8025"]
   web:
     ports:
       - "${WEB_PORTA:-8089}:80"

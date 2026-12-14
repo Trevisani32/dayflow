@@ -1,0 +1,59 @@
+# Produção: imagens publicadas pela CI, baixadas por digest pelo implantar.sh.
+# Use sempre pelo dc.sh (passa -p e soma app.env e tag.env). Sem name: de propósito.
+services:
+  db:
+    image: postgres:17
+    environment:
+      POSTGRES_DB: ${DB_NAME}
+      POSTGRES_USER: ${DB_USERNAME}
+      POSTGRES_PASSWORD: ${DB_PASSWORD}
+      TZ: America/Sao_Paulo
+      PGTZ: America/Sao_Paulo
+    volumes: [dados_postgres:/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $$POSTGRES_USER -d $$POSTGRES_DB"]
+      interval: 5s
+      timeout: 5s
+      retries: 15
+    restart: unless-stopped
+    networks: [interna]
+  api:
+    image: ${DAYFLOW_REGISTRO:-ghcr.io}/${GHCR_DONO:?defina GHCR_DONO}/dayflow-api:${DAYFLOW_TAG:?defina DAYFLOW_TAG (use o dc.sh)}
+    pull_policy: never
+    environment:
+      SPRING_PROFILES_ACTIVE: prod
+      DB_URL: jdbc:postgresql://db:5432/${DB_NAME}
+      DB_USERNAME: ${DB_USERNAME}
+      DB_PASSWORD: ${DB_PASSWORD}
+      JWT_SEGREDO: ${JWT_SEGREDO}
+      COOKIE_SEGURO: ${COOKIE_SEGURO}
+      USUARIO_INICIAL_EMAIL: ${USUARIO_INICIAL_EMAIL:-}
+      USUARIO_INICIAL_SENHA: ${USUARIO_INICIAL_SENHA:-}
+      USUARIO_INICIAL_NOME: ${USUARIO_INICIAL_NOME:-}
+      APP_URL_BASE: ${APP_URL_BASE:?defina APP_URL_BASE no app.env}
+      APP_EMAIL_REMETENTE: ${APP_EMAIL_REMETENTE:?defina APP_EMAIL_REMETENTE no app.env}
+      MAIL_HOST: ${MAIL_HOST:?defina MAIL_HOST no app.env}
+      MAIL_PORTA: ${MAIL_PORTA:-587}
+      MAIL_USUARIO: ${MAIL_USUARIO:-}
+      MAIL_SENHA: ${MAIL_SENHA:-}
+      MAIL_AUTENTICACAO: ${MAIL_AUTENTICACAO:-true}
+      MAIL_STARTTLS: ${MAIL_STARTTLS:-true}
+      TZ: America/Sao_Paulo
+      JAVA_TOOL_OPTIONS: -Xmx${API_XMX:-512m}
+    depends_on: { db: { condition: service_healthy } }
+    restart: unless-stopped
+    networks: [interna]
+  web:
+    image: ${DAYFLOW_REGISTRO:-ghcr.io}/${GHCR_DONO:?defina GHCR_DONO}/dayflow-web:${DAYFLOW_TAG:?defina DAYFLOW_TAG (use o dc.sh)}
+    pull_policy: never
+    environment: { TZ: America/Sao_Paulo }
+    depends_on: { api: { condition: service_started } }
+    restart: unless-stopped
+    networks:
+      interna: {}
+      borda: { aliases: [dayflow-web] }
+networks:
+  interna: {}
+  borda: { name: "${DAYFLOW_REDE_BORDA:-borda-cloudflare}", external: true }
+volumes:
+  dados_postgres:

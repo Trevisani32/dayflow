@@ -14,6 +14,7 @@ jobs:
     timeout-minutes: 25
     steps:
       - uses: actions/checkout@v7
+        with: { persist-credentials: false }
       - uses: actions/setup-java@v6
         with: { distribution: temurin, java-version: '25', cache: maven, cache-dependency-path: api/pom.xml }
       - uses: actions/setup-node@v7
@@ -21,6 +22,8 @@ jobs:
       - name: API (build e testes)
         working-directory: api
         run: chmod +x mvnw && ./mvnw -B verify
+      - name: Scripts de operação (shellcheck)
+        run: find ops -name '*.sh' -print0 | xargs -0 shellcheck -x
       - name: Web (dependências)
         working-directory: web
         run: npm ci
@@ -35,6 +38,7 @@ jobs:
     env: { E2E_URL: http://localhost:8089, E2E_MAILPIT_URL: http://localhost:8029 }
     steps:
       - uses: actions/checkout@v7
+        with: { persist-credentials: false }
       - uses: actions/setup-node@v7
         with: { node-version: '22', cache: npm, cache-dependency-path: web/package-lock.json }
       - name: Dependências e Chromium do Playwright
@@ -44,7 +48,9 @@ jobs:
         run: docker compose -p dayflow-e2e --env-file .env.example -f docker-compose.yml -f docker-compose.e2e.yml up -d --build --wait
       - name: Esperar a API responder pelo nginx
         run: |
-          for i in $(seq 1 90); do
+          tentativa=0
+          while [ "$tentativa" -lt 90 ]; do
+            tentativa=$((tentativa + 1))
             codigo=$(curl -s -o /dev/null -w '%{http_code}' -X POST "$E2E_URL/api/auth/sair" || true)
             if [ "$codigo" = "204" ]; then exit 0; fi
             sleep 2
@@ -53,6 +59,8 @@ jobs:
       - name: E2E
         working-directory: web
         run: npx playwright test
+      - name: "Operação: sonda, deploy, reversão, backup e restauração"
+        run: docker build -t dayflow-no-ar-ops-operador:teste -f ops/operador/Dockerfile ops && docker run --rm --name dayflow-no-ar-ops-teste --read-only --tmpfs /tmp:size=512m --cap-drop ALL --security-opt no-new-privileges:true -e CI=true -e IMAGEM_API_BASE=dayflow-e2e-api -e IMAGEM_WEB_BASE=dayflow-e2e-web -v /var/run/docker.sock:/var/run/docker.sock -v "$PWD:/repo:ro" -w /repo dayflow-no-ar-ops-operador:teste bash ops/testes/testar-operacao.sh
       - name: Guardar os logs do compose
         if: failure()
         run: docker compose -p dayflow-e2e --env-file .env.example -f docker-compose.yml -f docker-compose.e2e.yml logs --no-color > compose.log
