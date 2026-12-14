@@ -26,6 +26,8 @@ class ModularidadeTest {
         assertThat(dependenciasDiretas("aparencia")).containsExactly("compartilhado");
         assertThat(dependenciasDiretas("atividades")).containsExactlyInAnyOrder("compartilhado", "espacos");
         assertThat(dependenciasDiretas("calendario")).containsExactlyInAnyOrder("compartilhado", "espacos");
+        assertThat(dependenciasDiretas("avisos")).containsExactlyInAnyOrder("compartilhado", "espacos");
+        assertThat(dependenciasDiretas("listas")).containsExactlyInAnyOrder("compartilhado", "espacos");
     }
 
     private Set<String> dependenciasDiretas(String modulo) {
