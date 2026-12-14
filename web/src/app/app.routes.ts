@@ -49,6 +49,18 @@ export const routes: Routes = [
           import('./features/calendario/calendario').then((modulo) => modulo.CalendarioTela),
       },
       {
+        path: 'avisos',
+        title: 'Avisos | DayFlow',
+        data: { titulo: 'Avisos', seletorDeEspaco: true },
+        loadComponent: () => import('./features/avisos/avisos').then((modulo) => modulo.AvisosTela),
+      },
+      {
+        path: 'checklists',
+        title: 'Checklists | DayFlow',
+        data: { titulo: 'Checklists', seletorDeEspaco: true },
+        loadComponent: () => import('./features/checklists/checklists').then((modulo) => modulo.ChecklistsTela),
+      },
+      {
         path: 'configuracao',
         title: 'Configuração | DayFlow',
         data: { titulo: 'Configuração' },
@@ -61,6 +73,12 @@ export const routes: Routes = [
         data: { titulo: 'Aparência' },
         loadComponent: () =>
           import('./features/aparencia/aparencia').then((modulo) => modulo.AparenciaTela),
+      },
+      {
+        path: 'mais',
+        title: 'Mais | DayFlow',
+        data: { titulo: 'Mais' },
+        loadComponent: () => import('./features/mais/mais').then((modulo) => modulo.MaisTela),
       },
     ],
   },

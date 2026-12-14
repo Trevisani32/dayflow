@@ -1,0 +1,5 @@
+<div class="mais-g">
+  @for (item of itens; track item.rota) {
+    <a [routerLink]="item.rota"><app-icone [nome]="item.icone" />{{ item.rotulo }}<span>{{ descricao(item.rota) }}</span></a>
+  }
+</div>

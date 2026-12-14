@@ -25,11 +25,11 @@ describe('Lateral', () => {
 
   afterEach(() => localStorage.clear());
 
-  it('mostra somente Hoje e Configuração na navegação principal', () => {
+  it('mostra as telas principais na navegação', () => {
     const rotulos = [
       ...fixture.nativeElement.querySelectorAll('nav[aria-label="Principal"] a'),
     ].map((element: Element) => element.textContent?.trim());
-    expect(rotulos).toEqual(['Hoje', 'Atividades', 'Calendário', 'Configuração']);
+    expect(rotulos).toEqual(['Hoje', 'Atividades', 'Calendário', 'Avisos', 'Checklists', 'Configuração']);
   });
 
   it('mantém Aparência no rodapé', () => {

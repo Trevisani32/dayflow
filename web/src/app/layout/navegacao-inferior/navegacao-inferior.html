@@ -1,5 +1,5 @@
-<nav class="inferior" aria-label="Navegação" [style.--itens]="navegacao.length">
-  @for (item of navegacao; track item.rota) {
+<nav class="inferior" aria-label="Navegação" [style.--itens]="barra.length + 1">
+  @for (item of barra; track item.rota) {
     <a
       [routerLink]="item.rota"
       routerLinkActive="ativo"
@@ -8,4 +8,5 @@
       ><app-icone [nome]="item.icone" /><span>{{ item.rotuloCurto ?? item.rotulo }}</span></a
     >
   }
+  <a [routerLink]="mais.rota" [class.ativo]="maisAtivo()" [attr.aria-current]="maisAtivo() ? 'page' : null"><app-icone class="grossa" [nome]="mais.icone" /><span>{{ mais.rotulo }}</span></a>
 </nav>

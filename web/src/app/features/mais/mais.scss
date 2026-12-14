@@ -1,0 +1,4 @@
+.mais-g { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 12px; }
+.mais-g a { display: grid; gap: 10px; padding: 18px; border-radius: var(--r); background: var(--sup); border: 1px solid var(--line); box-shadow: var(--sombra); text-decoration: none; color: inherit; font-weight: 700; min-height: 104px; }
+.mais-g a app-icone { color: var(--acc-ink); }
+.mais-g a span { font-weight: 500; font-size: 13px; color: var(--muted); }

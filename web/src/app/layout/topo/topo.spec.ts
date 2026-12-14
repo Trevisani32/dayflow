@@ -83,6 +83,9 @@ describe('Topo', () => {
 
     expect(fixture.nativeElement.querySelector('app-seletor-de-espaco')).not.toBeNull();
   });
+  it('mostra Avisos e o seletor', () => { fixture.detectChanges(); eventos.next(new NavigationEnd(1, '/avisos', '/avisos')); fixture.detectChanges(); expect(fixture.nativeElement.querySelector('h1')?.textContent?.trim()).toBe('Avisos'); expect(fixture.nativeElement.querySelector('app-seletor-de-espaco')).not.toBeNull(); });
+  it('mostra Checklists e o seletor', () => { fixture.detectChanges(); eventos.next(new NavigationEnd(1, '/checklists', '/checklists')); fixture.detectChanges(); expect(fixture.nativeElement.querySelector('h1')?.textContent?.trim()).toBe('Checklists'); expect(fixture.nativeElement.querySelector('app-seletor-de-espaco')).not.toBeNull(); });
+  it('mostra Mais com seletor', () => { fixture.detectChanges(); eventos.next(new NavigationEnd(1, '/mais', '/mais')); fixture.detectChanges(); expect(fixture.nativeElement.querySelector('h1')?.textContent?.trim()).toBe('Mais'); expect(fixture.nativeElement.querySelector('app-seletor-de-espaco')).not.toBeNull(); });
 
   it('abre Criar pelo botao + Novo', () => {
     fixture.detectChanges();

@@ -14,7 +14,7 @@ import { AparenciaService } from '../../core/aparencia/aparencia.service';
 import { Criacao } from '../criar/criacao';
 import { Icone } from '../../shared/icone/icone';
 import { Marca } from '../../shared/marca/marca';
-import { NAVEGACAO } from '../navegacao';
+import { MAIS, NAVEGACAO } from '../navegacao';
 import { SeletorDeEspaco } from '../seletor-de-espaco/seletor-de-espaco';
 
 @Component({
@@ -39,11 +39,11 @@ export class Topo {
   readonly caminho = computed(() => this.url().split(/[?#]/)[0]);
   readonly titulo = computed(
     () =>
-      NAVEGACAO.find((item) => item.rota !== '/' && this.caminho().startsWith(item.rota))?.rotulo ??
+      [...NAVEGACAO, MAIS].find((item) => item.rota !== '/' && this.caminho().startsWith(item.rota))?.rotulo ??
       'Hoje',
   );
   readonly mostraSeletor = computed(
-    () => this.caminho() === '/' || this.caminho() === '/atividades' || this.caminho() === '/calendario',
+    () => ['/', '/atividades', '/calendario', '/avisos', '/checklists', '/mais'].includes(this.caminho()),
   );
   private readonly escuroInterno = signal(this.documento.documentElement.dataset['esc'] === 'dark');
   readonly escuro = this.escuroInterno.asReadonly();
