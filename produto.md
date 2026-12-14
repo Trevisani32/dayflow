@@ -1,7 +1,6 @@
 # Produto — DayFlow
 
-> **Projeto de portfólio** (2026-12-11): o DayFlow não tem instância em produção e roda
-> localmente ou pelo Docker Compose. Veja o [ADR 0008](decisoes/0008-projeto-de-portfolio-sem-producao.md).
+> **Projeto de portfólio** com uma instância privada para a família (ADR 0011): o repositório usa dados fictícios e o sistema também roda localmente ou pelo Docker Compose. Veja os ADRs [0008](decisoes/0008-projeto-de-portfolio-sem-producao.md) e [0011](decisoes/0011-publicacao-para-a-familia.md).
 > As telas seguem um protótipo navegável aprovado antes de codar.
 
 ## Visão
@@ -323,7 +322,7 @@ Cada fatia entrega uma parte usável e testada de ponta a ponta. Não há deploy
 | — | **Protótipo navegável** das telas principais, com todas as funções clicáveis, validado antes de codar | feito, sem o Casal |
 | 00 | **Fundação:** repositório, stack e CI copiados do Flux; login, cadastro com confirmação de e-mail e "esqueci a senha"; espaços (Pessoal e um ou mais trabalhos, com cadastro de trabalhos); tela Configuração; seletor de espaço; base visual com tema claro e escuro e tela Aparência; busca rápida; PWA instalável; Hoje vazio | feita |
 | 01 | **Atividades:** quadro com arrastar, checklist no cartão e prazos; o cartão "atividades" no Hoje | feita |
-| 02 | ~~No ar: servidor, deploy pela CI e backup~~ | removida: sem produção (ADR 0008) |
+| 02 | **No ar:** servidor, deploy automático e backup (ADR 0011) | feita |
 | 03 | **Calendário:** eventos com repetição; prazos das atividades no calendário; próximos eventos no Hoje | feita |
 | 04 | **Avisos e checklists avulsas** | — |
 | 05 | **Metas e sonhos:** etapas, metas numéricas e gráfico de evolução | — |

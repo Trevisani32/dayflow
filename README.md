@@ -2,7 +2,7 @@
 
 [![CI](https://github.com/Trevisani32/dayflow/actions/workflows/ci.yml/badge.svg)](https://github.com/Trevisani32/dayflow/actions/workflows/ci.yml)
 
-Sistema web para organizar a vida pessoal e o trabalho em espaços: o Pessoal e um ou mais trabalhos, cada um com a sua cor. Projeto de portfólio, com dados fictícios e sem instância em produção.
+Sistema web para organizar a vida pessoal e o trabalho em espaços: o Pessoal e um ou mais trabalhos, cada um com a sua cor. Projeto de portfólio, com dados fictícios. Uma instância privada, atrás de login, atende a família.
 
 Em construção.
 
@@ -51,10 +51,15 @@ cd web && E2E_URL=http://localhost:8089 E2E_MAILPIT_URL=http://localhost:8029 np
 docker compose -p dayflow-e2e --env-file .env.example -f docker-compose.yml -f docker-compose.e2e.yml down -v
 ```
 
+## Publicação
+
+As imagens `amd64` e `arm64` são publicadas no GHCR a cada atualização da `main`. O servidor busca e implanta cada versão nova sozinho, faz backup antes da troca e reverte por saúde. O backup diário é cifrado; detalhes estão em [ops/README.md](ops/README.md).
+
 ## Documentação
 
 - [Produto](produto.md)
 - [Decisões de arquitetura](decisoes/)
+- [Operação](ops/README.md)
 
 ## Licença
 
