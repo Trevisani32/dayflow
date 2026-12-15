@@ -6,6 +6,7 @@ import { AuthService } from '../auth/auth.service';
 import { PaineisDeAtividade } from '../../features/atividades/paineis-de-atividade';
 import { PaineisDeEvento } from '../../features/calendario/paineis-de-evento';
 import { PaineisDeAviso } from '../../features/avisos/paineis-de-aviso';
+import { PaineisDeMeta } from '../../features/metas/paineis-de-meta';
 import { ItemDaBusca, ProvedorDaBusca } from './busca';
 import { combina } from './provedor-de-telas';
 
@@ -17,6 +18,7 @@ export class ProvedorDeAcoes implements ProvedorDaBusca {
   private readonly paineis = inject(PaineisDeAtividade);
   private readonly paineisDeEvento = inject(PaineisDeEvento);
   private readonly paineisDeAviso = inject(PaineisDeAviso);
+  private readonly paineisDeMeta = inject(PaineisDeMeta);
 
   itens(termo: string): Observable<readonly ItemDaBusca[]> {
     const escuro = document.documentElement.dataset['esc'] === 'dark';
@@ -44,6 +46,14 @@ export class ProvedorDeAcoes implements ProvedorDaBusca {
         icone: 'add',
         palavras: ['criar', 'recado', 'mural'],
         executar: () => this.paineisDeAviso.abrirNovo(),
+      },
+      {
+        id: 'acao:meta',
+        grupo: 'acoes',
+        titulo: 'Nova meta',
+        icone: 'add',
+        palavras: ['criar', 'objetivo', 'sonho'],
+        executar: () => this.paineisDeMeta.abrirNova(),
       },
       {
         id: 'acao:tema',

@@ -19,6 +19,7 @@ describe('Agenda', () => {
   it('mostra Dia todo com pq', () => { mostrar([{ chave: 'd', titulo: 'hoje', itens: [item({ hora: null })] }]); expect(fixture.nativeElement.querySelector('.h.pq')?.textContent).toContain('Dia todo'); });
   it('mostra hora de evento sem pq', () => { mostrar(); expect(fixture.nativeElement.querySelector('.h')?.classList.contains('pq')).toBe(false); expect(fixture.nativeElement.querySelector('.h')?.textContent).toContain('09:00'); });
   it('mostra Prazo com pq', () => { mostrar([{ chave: 'd', titulo: 'hoje', itens: [item({ tipo: 'prazo', chave: 'prazo:1' })] }]); expect(fixture.nativeElement.querySelector('.h.pq')?.textContent).toContain('Prazo'); });
+  it('mostra Meta com pq', () => { mostrar([{ chave: 'd', titulo: 'hoje', itens: [item({ tipo: 'meta', chave: 'meta:1', hora: null })] }]); expect(fixture.nativeElement.querySelector('.h.pq')?.textContent).toContain('Meta'); });
   it('mostra todos os detalhes na meta', () => { mostrar(); expect(fixture.nativeElement.querySelector('.meta')?.textContent).toContain('Pessoalaté 10:00Salatoda semana'); });
   it('usa a cor do espaço', () => { mostrar(); expect((fixture.nativeElement.querySelector('.ev') as HTMLElement).style.getPropertyValue('--c')).toBe('#123456'); });
   it('emite o item ao clicar', () => { mostrar(); let recebido: ItemDoCalendario | null = null; fixture.componentInstance.escolher.subscribe((valor) => recebido = valor); (fixture.nativeElement.querySelector('.ev') as HTMLButtonElement).click(); expect((recebido as ItemDoCalendario | null)?.id).toBe(1); });

@@ -27,6 +27,7 @@ import {
   tituloDoMes,
 } from '../../core/calendario/datas-do-calendario';
 import { EventosService, chaveDaJanela, chaveDosIds } from '../../core/calendario/eventos.service';
+import { MetasService } from '../../core/metas/metas.service';
 import { GrupoDaAgenda, ItemDoCalendario, itensDoPeriodo, rotuloDoItem } from '../../core/calendario/itens-do-calendario';
 import { SelecaoDeEspaco } from '../../core/espacos/selecao-de-espaco';
 import { EspacosService } from '../../core/espacos/espacos.service';
@@ -36,6 +37,7 @@ import { Alerta } from '../../shared/alerta/alerta';
 import { Icone } from '../../shared/icone/icone';
 import { PaineisDeAtividade } from '../atividades/paineis-de-atividade';
 import { PaineisDeEvento } from './paineis-de-evento';
+import { PaineisDeMeta } from '../metas/paineis-de-meta';
 
 type Vista = 'mes' | 'semana' | 'agenda';
 
@@ -57,11 +59,13 @@ interface Celula {
 export class CalendarioTela {
   readonly eventos = inject(EventosService);
   readonly atividades = inject(AtividadesService);
+  readonly metas = inject(MetasService);
   readonly selecao = inject(SelecaoDeEspaco);
   readonly espacos = inject(EspacosService);
   private readonly relogio = inject(Relogio);
   readonly paineisDeEvento = inject(PaineisDeEvento);
   readonly paineisDeAtividade = inject(PaineisDeAtividade);
+  readonly paineisDeMeta = inject(PaineisDeMeta);
   private readonly rota = inject(ActivatedRoute);
   private readonly router = inject(Router);
   readonly vista = signal<Vista>('mes');
@@ -96,6 +100,7 @@ export class CalendarioTela {
       ids,
       periodo.de,
       periodo.ate,
+      this.metas.metas(),
     );
   });
   readonly pronto = computed(() => {
@@ -105,7 +110,9 @@ export class CalendarioTela {
       this.eventos.estado() === 'pronto' &&
       this.eventos.janelaCarregada() === chaveDaJanela(ids, periodo.de, periodo.ate) &&
       this.atividades.estado() === 'pronto' &&
-      this.atividadesDosIds() === chaveDosIds(ids)
+      this.atividadesDosIds() === chaveDosIds(ids) &&
+      this.metas.estado() === 'pronto' &&
+      this.metas.idsCarregados() === chaveDosIds(ids)
     );
   });
   readonly noInicio = computed(() =>
@@ -155,6 +162,10 @@ export class CalendarioTela {
           }
         }),
       );
+    });
+    effect(() => {
+      const ids = this.selecao.idsSelecionados();
+      if (ids?.length) untracked(() => void this.metas.carregar(ids));
     });
     effect(() => {
       const ids = this.selecao.idsSelecionados();
@@ -225,6 +236,7 @@ export class CalendarioTela {
 
   abrirItem(item: ItemDoCalendario): void {
     if (item.tipo === 'evento') this.paineisDeEvento.abrir(item.id);
+    else if (item.tipo === 'meta') this.paineisDeMeta.abrir(item.id);
     else this.paineisDeAtividade.abrir(item.id);
   }
 

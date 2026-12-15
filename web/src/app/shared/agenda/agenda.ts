@@ -14,6 +14,7 @@ export class Agenda {
   readonly escolher = output<ItemDoCalendario>();
 
   hora(item: ItemDoCalendario): string {
+    if (item.tipo === 'meta') return 'Meta';
     if (item.tipo === 'prazo') return 'Prazo';
     return item.hora ?? 'Dia todo';
   }

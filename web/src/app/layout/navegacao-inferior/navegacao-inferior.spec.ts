@@ -19,22 +19,27 @@ describe('NavegacaoInferior', () => {
     fixture.detectChanges();
   });
 
-  it('mostra os quatro destinos da navegacao inferior', () => {
+  it('mostra os cinco destinos da navegacao inferior', () => {
     expect(
       Array.from(fixture.nativeElement.querySelectorAll('a') as NodeListOf<HTMLAnchorElement>).map(
         (link) => link.textContent?.trim(),
       ),
-    ).toEqual(['Hoje', 'Quadro', 'Agenda', 'Mais']);
+    ).toEqual(['Hoje', 'Quadro', 'Agenda', 'Metas', 'Mais']);
   });
 
-  it('expoe quatro itens para a grade da navegacao', () => {
+  it('expoe cinco itens para a grade da navegacao', () => {
     expect(
       (fixture.nativeElement.querySelector('nav') as HTMLElement).style.getPropertyValue('--itens'),
-    ).toBe('4');
+    ).toBe('5');
   });
 
   it('usa o ícone grosso no destino Mais', () => {
     expect(fixture.nativeElement.querySelector('a:last-child app-icone')?.classList.contains('grossa')).toBe(true);
+  });
+
+  it('aponta Metas para a rota de metas', () => {
+    const link = Array.from(fixture.nativeElement.querySelectorAll('a') as NodeListOf<HTMLAnchorElement>).find((item) => item.textContent?.trim() === 'Metas');
+    expect(link?.getAttribute('href')).toBe('/metas');
   });
 
   it('marca Mais como ativo ao abrir Avisos', async () => {

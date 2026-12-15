@@ -29,7 +29,7 @@ describe('Lateral', () => {
     const rotulos = [
       ...fixture.nativeElement.querySelectorAll('nav[aria-label="Principal"] a'),
     ].map((element: Element) => element.textContent?.trim());
-    expect(rotulos).toEqual(['Hoje', 'Atividades', 'Calendário', 'Avisos', 'Checklists', 'Configuração']);
+    expect(rotulos).toEqual(['Hoje', 'Atividades', 'Calendário', 'Metas e sonhos', 'Avisos', 'Checklists', 'Configuração']);
   });
 
   it('mantém Aparência no rodapé', () => {

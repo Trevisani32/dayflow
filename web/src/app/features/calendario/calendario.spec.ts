@@ -9,8 +9,11 @@ import { Ocorrencia } from '../../core/calendario/evento';
 import { EventosService, chaveDaJanela } from '../../core/calendario/eventos.service';
 import { SelecaoDeEspaco } from '../../core/espacos/selecao-de-espaco';
 import { EspacosService } from '../../core/espacos/espacos.service';
+import { MetasService } from '../../core/metas/metas.service';
+import type { Meta } from '../../core/metas/meta';
 import { Relogio } from '../../core/tempo/relogio';
 import { PaineisDeAtividade } from '../atividades/paineis-de-atividade';
+import { PaineisDeMeta } from '../metas/paineis-de-meta';
 import { PaineisDeEvento } from './paineis-de-evento';
 import { CalendarioTela } from './calendario';
 
@@ -28,12 +31,17 @@ interface Contexto {
   atividades: WritableSignal<readonly Atividade[]>;
   estadoEventos: WritableSignal<'vazio' | 'carregando' | 'pronto' | 'erro'>;
   estadoAtividades: WritableSignal<'vazio' | 'carregando' | 'pronto' | 'erro'>;
+  estadoMetas: WritableSignal<'vazio' | 'carregando' | 'pronto' | 'erro'>;
+  metas: WritableSignal<readonly Meta[]>;
+  idsMetas: WritableSignal<string | null>;
   janela: WritableSignal<string | null>;
   carregarEventos: ReturnType<typeof vi.fn>;
   carregarAtividades: ReturnType<typeof vi.fn>;
+  carregarMetas: ReturnType<typeof vi.fn>;
   recarregarEventos: ReturnType<typeof vi.fn>;
   abrirEvento: ReturnType<typeof vi.fn>;
   abrirAtividade: ReturnType<typeof vi.fn>;
+  abrirMeta: ReturnType<typeof vi.fn>;
   novoEvento: ReturnType<typeof vi.fn>;
   navegar: ReturnType<typeof vi.fn>;
 }
@@ -44,15 +52,20 @@ async function criar(parametros: Record<string, string> = {}): Promise<Contexto>
   const atividades = signal<readonly Atividade[]>([]);
   const estadoEventos = signal<'vazio' | 'carregando' | 'pronto' | 'erro'>('pronto');
   const estadoAtividades = signal<'vazio' | 'carregando' | 'pronto' | 'erro'>('pronto');
+  const estadoMetas = signal<'vazio' | 'carregando' | 'pronto' | 'erro'>('pronto');
+  const idsMetas = signal<string | null>('1');
+  const metas = signal<readonly Meta[]>([]);
   const janela = signal<string | null>('1|2026-11-29|2027-01-02');
   const carregarEventos = vi.fn(() => ocorrencias());
   const carregarAtividades = vi.fn(() => {
     atividades();
     return Promise.resolve();
   });
+  const carregarMetas = vi.fn(() => Promise.resolve());
   const recarregarEventos = vi.fn();
   const abrirEvento = vi.fn();
   const abrirAtividade = vi.fn();
+  const abrirMeta = vi.fn();
   const novoEvento = vi.fn();
   const navegar = vi.fn().mockResolvedValue(true);
   TestBed.configureTestingModule({
@@ -60,11 +73,13 @@ async function criar(parametros: Record<string, string> = {}): Promise<Contexto>
     providers: [
       { provide: EventosService, useValue: { ocorrencias, estado: estadoEventos, janelaCarregada: janela, carregar: carregarEventos, recarregar: recarregarEventos } },
       { provide: AtividadesService, useValue: { atividades, estado: estadoAtividades, carregar: carregarAtividades, recarregar: vi.fn() } },
+      { provide: MetasService, useValue: { metas, estado: estadoMetas, idsCarregados: idsMetas, carregar: carregarMetas, recarregar: vi.fn() } },
       { provide: SelecaoDeEspaco, useValue: { idsSelecionados: ids } },
       { provide: EspacosService, useValue: { espacos: signal([{ id: 1, tipo: 'PESSOAL', nome: 'Pessoal', cor: '#7c5cff', arquivado: false }]) } },
       { provide: Relogio, useValue: { agora: signal(new Date('2026-12-10T15:00:00Z')) } },
       { provide: PaineisDeEvento, useValue: { abrir: abrirEvento, abrirNovo: novoEvento } },
       { provide: PaineisDeAtividade, useValue: { abrir: abrirAtividade } },
+      { provide: PaineisDeMeta, useValue: { abrir: abrirMeta } },
       { provide: ActivatedRoute, useValue: { queryParamMap: of(convertToParamMap(parametros)) } },
       { provide: Router, useValue: { navigate: navegar } },
     ],
@@ -73,7 +88,7 @@ async function criar(parametros: Record<string, string> = {}): Promise<Contexto>
   fixture.detectChanges();
   await fixture.whenStable();
   fixture.detectChanges();
-  return { fixture, ids, ocorrencias, atividades, estadoEventos, estadoAtividades, janela, carregarEventos, carregarAtividades, recarregarEventos, abrirEvento, abrirAtividade, novoEvento, navegar };
+  return { fixture, ids, ocorrencias, atividades, metas, estadoEventos, estadoAtividades, estadoMetas, idsMetas, janela, carregarEventos, carregarAtividades, carregarMetas, recarregarEventos, abrirEvento, abrirAtividade, abrirMeta, novoEvento, navegar };
 }
 
 describe('CalendarioTela', () => {
@@ -165,7 +180,7 @@ describe('CalendarioTela', () => {
   });
   it('não mostra vazio enquanto a carga de atividades do novo seletor está pendente', async () => {
     let concluir!: () => void; const pendente = new Promise<void>((resolve) => { concluir = resolve; });
-    const contexto = await criar(); contexto.carregarAtividades.mockImplementationOnce(() => pendente); contexto.ids.set([1, 2]); contexto.janela.set(chaveDaJanela([1, 2], '2026-11-29', '2027-01-02')); contexto.fixture.detectChanges();
+    const contexto = await criar(); contexto.carregarAtividades.mockImplementationOnce(() => pendente); contexto.ids.set([1, 2]); contexto.idsMetas.set('1,2'); contexto.janela.set(chaveDaJanela([1, 2], '2026-11-29', '2027-01-02')); contexto.fixture.detectChanges();
     expect(contexto.fixture.nativeElement.textContent).not.toContain('Nada marcado neste dia.'); concluir(); await contexto.fixture.whenStable(); contexto.fixture.detectChanges();
     expect(contexto.fixture.nativeElement.textContent).toContain('Nada marcado neste dia.');
   });
@@ -194,10 +209,12 @@ describe('CalendarioTela', () => {
     const contexto = await criar(); contexto.fixture.componentInstance.trocarVista('semana'); contexto.fixture.detectChanges(); const chamadas = contexto.carregarEventos.mock.calls.length; contexto.fixture.componentInstance.selecionar('2026-12-11'); contexto.fixture.detectChanges();
     expect(contexto.carregarEventos).toHaveBeenCalledTimes(chamadas);
   });
-  it('recarrega as duas fontes quando os espaços selecionados mudam', async () => {
-    const contexto = await criar(); const eventosAntes = contexto.carregarEventos.mock.calls.length; const atividadesAntes = contexto.carregarAtividades.mock.calls.length; contexto.ids.set([1, 2]); contexto.fixture.detectChanges();
-    expect(contexto.carregarEventos.mock.calls.length).toBe(eventosAntes + 1); expect(contexto.carregarAtividades.mock.calls.length).toBe(atividadesAntes + 1);
+  it('recarrega as três fontes quando os espaços selecionados mudam', async () => {
+    const contexto = await criar(); const eventosAntes = contexto.carregarEventos.mock.calls.length; const atividadesAntes = contexto.carregarAtividades.mock.calls.length; const metasAntes = contexto.carregarMetas.mock.calls.length; contexto.ids.set([1, 2]); contexto.idsMetas.set('1,2'); contexto.fixture.detectChanges();
+    expect(contexto.carregarEventos.mock.calls.length).toBe(eventosAntes + 1); expect(contexto.carregarAtividades.mock.calls.length).toBe(atividadesAntes + 1); expect(contexto.carregarMetas.mock.calls.length).toBe(metasAntes + 1);
   });
+  it('carrega metas com os ids selecionados', async () => { const { carregarMetas } = await criar(); expect(carregarMetas).toHaveBeenCalledWith([1]); });
+  it('espera as metas para decidir o vazio do dia', async () => { const contexto = await criar(); contexto.estadoMetas.set('carregando'); contexto.fixture.detectChanges(); expect(contexto.fixture.nativeElement.textContent).not.toContain('Nada marcado neste dia.'); contexto.estadoMetas.set('pronto'); contexto.fixture.detectChanges(); expect(contexto.fixture.nativeElement.textContent).toContain('Nada marcado neste dia.'); });
   it('inclui prazo aberto e não inclui prazo feito', async () => {
     const contexto = await criar(); contexto.atividades.set([atividade({ titulo: 'Aberta' }), atividade({ id: 11, titulo: 'Feita', coluna: 'FEITO' })]); contexto.fixture.detectChanges();
     expect(contexto.fixture.nativeElement.querySelector('.bloco')?.textContent).toContain('Aberta'); expect(contexto.fixture.nativeElement.querySelector('.bloco')?.textContent).not.toContain('Feita');
@@ -222,7 +239,8 @@ describe('CalendarioTela', () => {
   });
   it('abre o painel correto conforme o tipo do item', async () => {
     const contexto = await criar(); contexto.fixture.componentInstance.abrirItem({ chave: 'evento:1:2026-12-10', tipo: 'evento', id: 1, espacoId: 1, titulo: 'Evento', data: '2026-12-10', hora: null, fim: null, local: null, repeticao: null }); contexto.fixture.componentInstance.abrirItem({ chave: 'prazo:2', tipo: 'prazo', id: 2, espacoId: 1, titulo: 'Prazo', data: '2026-12-10', hora: null, fim: null, local: null, repeticao: null });
-    expect(contexto.abrirEvento).toHaveBeenCalledWith(1); expect(contexto.abrirAtividade).toHaveBeenCalledWith(2);
+    contexto.fixture.componentInstance.abrirItem({ chave: 'meta:3', tipo: 'meta', id: 3, espacoId: 1, titulo: 'Meta', data: '2026-12-10', hora: null, fim: null, local: null, repeticao: null });
+    expect(contexto.abrirEvento).toHaveBeenCalledWith(1); expect(contexto.abrirAtividade).toHaveBeenCalledWith(2); expect(contexto.abrirMeta).toHaveBeenCalledWith(3);
   });
   it('cria evento no dia selecionado', async () => {
     const { fixture } = await criar(); (fixture.nativeElement.querySelector('.bloco .btn') as HTMLButtonElement).click(); expect(fixture.componentInstance.paineisDeEvento.abrirNovo).toHaveBeenCalledWith('2026-12-10');
@@ -231,4 +249,5 @@ describe('CalendarioTela', () => {
     const contexto = await criar(); contexto.fixture.componentInstance.andar(1); contexto.fixture.detectChanges(); expect(contexto.fixture.nativeElement.textContent).not.toContain('Nada marcado neste dia.'); contexto.janela.set(chaveDaJanela([1], '2026-12-27', '2027-02-06')); contexto.fixture.detectChanges();
     expect(contexto.fixture.nativeElement.textContent).toContain('Nada marcado neste dia.');
   });
+  it('não recarrega metas quando somente a coleção muda', async () => { const contexto = await criar(); contexto.carregarMetas.mockImplementation(() => { contexto.metas(); return Promise.resolve(); }); contexto.ids.set([1, 2]); contexto.fixture.detectChanges(); await contexto.fixture.whenStable(); const chamadas = contexto.carregarMetas.mock.calls.length; contexto.metas.set([]); contexto.fixture.detectChanges(); await contexto.fixture.whenStable(); expect(contexto.carregarMetas).toHaveBeenCalledTimes(chamadas); });
 });

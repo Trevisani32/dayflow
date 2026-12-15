@@ -19,6 +19,10 @@
   <app-alerta mensagem="Não foi possível carregar as atividades." />
   <button type="button" class="btn sec" (click)="atividades.recarregar()">Tentar de novo</button>
 }
+@if (metas.estado() === 'erro') {
+  <app-alerta mensagem="Não foi possível carregar as metas." />
+  <button type="button" class="btn sec" (click)="metas.recarregar()">Tentar de novo</button>
+}
 @if (vista() === 'agenda') {
   <section class="bloco">
     @if (gruposDaAgenda().length) {
@@ -48,7 +52,7 @@
         <p class="vazio">Nada marcado neste dia.</p>
       }
       <p><button type="button" class="btn sec min" (click)="paineisDeEvento.abrirNovo(diaSelecionado())"><app-icone nome="add" />Evento neste dia</button></p>
-      <p class="sub">O calendário junta eventos e prazos de atividades, cada um com a cor do seu espaço.</p>
+      <p class="sub">O calendário junta eventos, prazos de atividades e metas, cada um com a cor do seu espaço.</p>
     </section>
   </div>
 }
