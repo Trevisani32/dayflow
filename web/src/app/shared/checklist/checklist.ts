@@ -31,6 +31,7 @@ export class Checklist {
   readonly cor = input.required<string>();
   readonly idDoCampo = input('novo-item');
   readonly rotuloDoCampo = input('Novo item do checklist');
+  readonly textoDoCampo = input('Novo item');
   readonly reordenar = input(false);
   readonly marcar = output<{ readonly item: ItemDeChecklist; readonly feito: boolean }>();
   readonly remover = output<ItemDeChecklist>();

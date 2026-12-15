@@ -1,0 +1,18 @@
+<div #fig class="fig" role="group" aria-label="Evolução da meta. Use as setas para passar pelos registros.">
+  @if (geometria(); as g) {
+    <svg [attr.viewBox]="'0 0 ' + largura() + ' ' + altura" aria-hidden="false">
+      <line class="alvo" x1="10" [attr.x2]="largura() - 84" [attr.y1]="g.yAlvo" [attr.y2]="g.yAlvo" />
+      <text x="10" [attr.y]="g.yAlvo - 7">Alvo: {{ quantiaCurta(unidade(), alvo()) }}</text>
+      <path class="area" [attr.d]="g.area" /><path class="lin" [attr.d]="g.linha" />
+      <circle class="pt" r="6" [attr.cx]="g.ultimo.x" [attr.cy]="g.ultimo.y" />
+      <text class="tv" [attr.x]="g.ultimo.x + 10" [attr.y]="g.ultimo.y + 5">{{ quantiaCurta(unidade(), g.ultimo.valor) }}</text>
+      <text x="10" [attr.y]="altura - 6">{{ g.inicio.texto }}</text><text [attr.x]="g.fim.x" [attr.y]="altura - 6" text-anchor="end">hoje</text>
+      @for (ponto of g.pontos; track ponto.data; let indice = $index) {
+        <rect class="hit" [attr.data-indice]="indice" [attr.x]="indice ? (g.pontos[indice - 1].x + ponto.x) / 2 : 0" y="0" [attr.width]="indice + 1 < g.pontos.length ? (ponto.x + g.pontos[indice + 1].x) / 2 - (indice ? (g.pontos[indice - 1].x + ponto.x) / 2 : 0) : largura() - (indice ? (g.pontos[indice - 1].x + ponto.x) / 2 : 0)" [attr.height]="altura" role="img" [attr.aria-label]="rotulo(ponto)" [attr.tabindex]="indice === ativo() ? 0 : -1" (focus)="mostrar(indice)" (blur)="esconder()" (pointerenter)="mostrar(indice)" (pointerleave)="esconder()" (keydown)="teclas($event, indice)" />
+      }
+    </svg>
+    <div class="dica" aria-hidden="true" [class.on]="dica() !== null" [style.left.px]="dica() === null ? 0 : (esquerdaDica(dica()!) ? g.pontos[dica()!].x - 160 : g.pontos[dica()!].x + 10)" [style.top.px]="dica() === null ? 0 : g.pontos[dica()!].y + 8">
+      @if (dica() !== null) { @let indice = dica()!; @let ponto = g.pontos[indice]; <div class="dt">{{ dataPorExtenso(ponto.data) }}</div><div class="dl"><i style="--c: var(--ok)"></i><span>Total</span><b>{{ textoDaQuantia(unidade(), ponto.valor) }}</b></div> }
+    </div>
+  }
+</div>

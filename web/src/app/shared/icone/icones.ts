@@ -30,6 +30,7 @@ export type NomeIcone =
   | 'caps-lock'
   | 'avisos'
   | 'listas'
+  | 'metas'
   | 'mais';
 
 // Traços copiados do protótipo aprovado (objeto IC e botão de recolher); os de mostrar e
@@ -70,5 +71,6 @@ export const IC: Readonly<Record<NomeIcone, string>> = {
   'caps-lock': 'M12 4 4 12h4v4h8v-4h4L12 4ZM8 20h8',
   avisos: 'M12 17v4M8 3h8l-1 6 3 3H6l3-3z',
   listas: 'M4 6l2 2 3-3M12 7h8M4 12l2 2 3-3M12 13h8M4 18l2 2 3-3M12 19h8',
+  metas: 'M12 3a9 9 0 1 0 0 18 9 9 0 1 0 0-18M12 7a5 5 0 1 0 0 10 5 5 0 1 0 0-10M12 11a1 1 0 1 0 0 2 1 1 0 1 0 0-2',
   mais: 'M5 12h.01M12 12h.01M19 12h.01',
 };
