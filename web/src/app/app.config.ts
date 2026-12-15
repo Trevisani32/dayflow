@@ -9,13 +9,7 @@ import { AuthService } from './core/auth/auth.service';
 import { authInterceptor } from './core/auth/auth.interceptor';
 import { bordaInterceptor } from './core/http/borda.interceptor';
 import { PROVEDORES_DA_BUSCA } from './core/busca/busca';
-import { ProvedorDeAcoes } from './core/busca/provedor-de-acoes';
-import { ProvedorDeAtividades } from './core/busca/provedor-de-atividades';
-import { ProvedorDeEventos } from './core/busca/provedor-de-eventos';
-import { ProvedorDeAvisos } from './core/busca/provedor-de-avisos';
-import { ProvedorDeListas } from './core/busca/provedor-de-listas';
-import { ProvedorDeEspacos } from './core/busca/provedor-de-espacos';
-import { ProvedorDeTelas } from './core/busca/provedor-de-telas';
+import { ProvedoresSobDemanda } from './core/busca/provedores-sob-demanda';
 import { routes } from './app.routes';
 
 registerLocaleData(localePt);
@@ -60,12 +54,6 @@ export const appConfig = {
     }),
     { provide: LOCALE_ID, useValue: 'pt-BR' },
     provideAppInitializer(() => inject(AuthService).restaurarSessao()),
-    { provide: PROVEDORES_DA_BUSCA, useExisting: ProvedorDeAtividades, multi: true },
-    { provide: PROVEDORES_DA_BUSCA, useExisting: ProvedorDeEventos, multi: true },
-    { provide: PROVEDORES_DA_BUSCA, useExisting: ProvedorDeAvisos, multi: true },
-    { provide: PROVEDORES_DA_BUSCA, useExisting: ProvedorDeListas, multi: true },
-    { provide: PROVEDORES_DA_BUSCA, useExisting: ProvedorDeEspacos, multi: true },
-    { provide: PROVEDORES_DA_BUSCA, useExisting: ProvedorDeAcoes, multi: true },
-    { provide: PROVEDORES_DA_BUSCA, useExisting: ProvedorDeTelas, multi: true },
+    { provide: PROVEDORES_DA_BUSCA, useExisting: ProvedoresSobDemanda, multi: true },
   ],
 };

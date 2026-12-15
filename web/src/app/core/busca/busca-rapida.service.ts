@@ -6,7 +6,6 @@ import {
   combineLatest,
   map,
   of,
-  startWith,
   switchMap,
 } from 'rxjs';
 import { ItemDaBusca, PROVEDORES_DA_BUSCA } from './busca';
@@ -19,14 +18,17 @@ export class BuscaRapidaService {
   readonly aberta = signal(false);
   readonly termo = signal('');
   readonly itens = signal<readonly ItemDaBusca[]>([]);
+  readonly pronto = signal(false);
 
   constructor() {
     this.termos
       .pipe(
-        startWith(''),
         switchMap((termo) => this.buscar(this.normalizar(termo))),
       )
-      .subscribe((itens) => this.itens.set(itens));
+      .subscribe((itens) => {
+        this.itens.set(itens);
+        this.pronto.set(true);
+      });
   }
 
   abrir(termo = ''): void {
@@ -41,6 +43,7 @@ export class BuscaRapidaService {
 
   definirTermo(termo: string): void {
     this.termo.set(termo);
+    this.pronto.set(false);
     this.termos.next(termo);
   }
 

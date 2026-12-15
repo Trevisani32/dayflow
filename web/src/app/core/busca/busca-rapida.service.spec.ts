@@ -1,5 +1,5 @@
 import { TestBed } from '@angular/core/testing';
-import { Observable, of, throwError } from 'rxjs';
+import { Observable, Subject, of, throwError } from 'rxjs';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ItemDaBusca, PROVEDORES_DA_BUSCA, ProvedorDaBusca } from './busca';
 import { BuscaRapidaService } from './busca-rapida.service';
@@ -79,5 +79,27 @@ describe('BuscaRapidaService', () => {
     busca.definirTermo('apar');
     vi.advanceTimersByTime(150);
     expect(busca.itens().map((resultado) => resultado.id)).toContain('aparencia');
+  });
+
+  it('does not call providers before the first term', () => {
+    const itens = vi.fn(() => of([item('aparencia', 'Ir para AparÃªncia', 'telas')]));
+    configurar([{ itens }]);
+    expect(itens).not.toHaveBeenCalled();
+
+    busca.definirTermo('apar');
+    expect(itens).toHaveBeenCalledOnce();
+  });
+
+  it('volta a ficar pendente para cada termo até a primeira emissão', () => {
+    const respostas = new Subject<readonly ItemDaBusca[]>();
+    configurar([{ itens: () => respostas }]);
+    busca.definirTermo('um');
+    expect(busca.pronto()).toBe(false);
+    respostas.next([item('um', 'Um')]);
+    expect(busca.pronto()).toBe(true);
+    busca.definirTermo('dois');
+    expect(busca.pronto()).toBe(false);
+    respostas.next([item('dois', 'Dois')]);
+    expect(busca.pronto()).toBe(true);
   });
 });
