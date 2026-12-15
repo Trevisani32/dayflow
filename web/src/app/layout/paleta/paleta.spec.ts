@@ -1,8 +1,9 @@
 import { signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { MatDialogRef } from '@angular/material/dialog';
+import { MatDialogRef, MatDialogState } from '@angular/material/dialog';
+import { Subject } from 'rxjs';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { ItemDaBusca } from '../../core/busca/busca';
+import { ItemDaBusca, PROVEDORES_DA_BUSCA, ProvedorDaBusca } from '../../core/busca/busca';
 import { BuscaRapidaService } from '../../core/busca/busca-rapida.service';
 import { Paleta } from './paleta';
 
@@ -12,8 +13,15 @@ describe('Paleta', () => {
     { id: 'a', titulo: 'Aparência', grupo: 'telas' as const, icone: 'busca' as const, executar },
     { id: 'b', titulo: 'Configuração', grupo: 'telas' as const, icone: 'busca' as const, executar },
   ]);
-  const busca = { itens, termo: signal(''), definirTermo: vi.fn(), executar: vi.fn() };
-  const referencia = { close: vi.fn() };
+  const busca = {
+    itens,
+    termo: signal(''),
+    pronto: signal(true),
+    definirTermo: vi.fn(),
+    executar: vi.fn(),
+  };
+  const estadoDoDialogo = signal(MatDialogState.OPEN);
+  const referencia = { close: vi.fn(), getState: () => estadoDoDialogo() };
   let fixture: ComponentFixture<Paleta>;
 
   beforeEach(() => {
@@ -21,6 +29,8 @@ describe('Paleta', () => {
       { id: 'a', titulo: 'Aparência', grupo: 'telas', icone: 'busca', executar },
       { id: 'b', titulo: 'Configuração', grupo: 'telas', icone: 'busca', executar },
     ]);
+    busca.pronto.set(true);
+    estadoDoDialogo.set(MatDialogState.OPEN);
     TestBed.configureTestingModule({
       imports: [Paleta],
       providers: [
@@ -155,4 +165,74 @@ describe('Paleta', () => {
       'Planejar trabalho',
     );
   });
+
+  describe('Enter antes da primeira emissão', () => {
+    function pressionarEnter(): void { (fixture.nativeElement as HTMLElement).dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true })); }
+
+    it('executa uma vez quando os resultados chegam', () => {
+      itens.set([]); busca.pronto.set(false); fixture.detectChanges();
+      pressionarEnter();
+      expect(busca.executar).not.toHaveBeenCalled();
+      itens.set([{ id: 'rel', titulo: 'Relatório', grupo: 'encontrados', icone: 'busca', executar }]); busca.pronto.set(true); fixture.detectChanges();
+      expect(busca.executar).toHaveBeenCalledOnce(); expect(referencia.close).toHaveBeenCalledOnce();
+    });
+
+    it('cancela o Enter pendente ao digitar outro termo', () => {
+      itens.set([]); busca.pronto.set(false); fixture.detectChanges();
+      pressionarEnter(); fixture.componentInstance.buscar('x');
+      itens.set([{ id: 'x', titulo: 'X', grupo: 'encontrados', icone: 'busca', executar }]); busca.pronto.set(true); fixture.detectChanges();
+      expect(busca.executar).not.toHaveBeenCalled();
+    });
+
+    it('mantém a paleta aberta quando a primeira resposta é vazia', () => {
+      itens.set([]); busca.pronto.set(false); fixture.detectChanges();
+      pressionarEnter(); busca.pronto.set(true); fixture.detectChanges();
+      expect(busca.executar).not.toHaveBeenCalled(); expect(referencia.close).not.toHaveBeenCalled();
+    });
+
+    it('cancela no Escape antes da resposta', () => {
+      itens.set([]); busca.pronto.set(false); fixture.detectChanges();
+      pressionarEnter(); (fixture.nativeElement as HTMLElement).dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+      itens.set([{ id: 'x', titulo: 'X', grupo: 'encontrados', icone: 'busca', executar }]); busca.pronto.set(true); fixture.detectChanges();
+      expect(busca.executar).not.toHaveBeenCalled();
+    });
+
+    it('não executa depois que o diálogo começou a fechar', () => {
+      itens.set([]); busca.pronto.set(false); fixture.detectChanges();
+      pressionarEnter(); estadoDoDialogo.set(MatDialogState.CLOSING);
+      itens.set([{ id: 'x', titulo: 'X', grupo: 'encontrados', icone: 'busca', executar }]); busca.pronto.set(true); fixture.detectChanges();
+      expect(busca.executar).not.toHaveBeenCalled();
+    });
+  });
+});
+
+describe('Paleta com BuscaRapidaService real', () => {
+  let fixture: ComponentFixture<Paleta>;
+  let buscaReal: BuscaRapidaService;
+  let respostas: Subject<readonly ItemDaBusca[]>;
+  const executar = vi.fn();
+  const estado = signal(MatDialogState.OPEN);
+  const referencia = { close: vi.fn(), getState: vi.fn(() => estado()) };
+  const provedor: ProvedorDaBusca = { itens: () => respostas };
+
+  function criar(): void {
+    respostas = new Subject<readonly ItemDaBusca[]>();
+    TestBed.configureTestingModule({ imports: [Paleta], providers: [
+      { provide: PROVEDORES_DA_BUSCA, useValue: provedor, multi: true },
+      { provide: MatDialogRef, useValue: referencia },
+    ] });
+    buscaReal = TestBed.inject(BuscaRapidaService);
+    buscaReal.abrir();
+    fixture = TestBed.createComponent(Paleta);
+    fixture.detectChanges();
+    executar.mockReset(); referencia.close.mockReset(); estado.set(MatDialogState.OPEN); referencia.getState.mockClear();
+  }
+  function enter(): void { (fixture.nativeElement as HTMLElement).dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true })); }
+  function emitir(id = 'rel'): void { respostas.next([{ id, titulo: 'Relatório', grupo: 'encontrados', icone: 'busca', executar }]); fixture.detectChanges(); }
+
+  it('executa o Enter pendente quando a primeira emissão chega', () => { criar(); fixture.componentInstance.buscar('rel'); fixture.detectChanges(); enter(); expect(executar).not.toHaveBeenCalled(); emitir(); expect(executar).toHaveBeenCalledOnce(); expect(referencia.close).toHaveBeenCalledOnce(); });
+  it('cancela o Enter pendente ao digitar outro termo', () => { criar(); fixture.componentInstance.buscar('rel'); enter(); fixture.componentInstance.buscar('x'); emitir('x'); expect(executar).not.toHaveBeenCalled(); });
+  it('mantém a paleta aberta se a primeira emissão está vazia', () => { criar(); fixture.componentInstance.buscar('rel'); enter(); respostas.next([]); fixture.detectChanges(); expect(executar).not.toHaveBeenCalled(); expect(referencia.close).not.toHaveBeenCalled(); });
+  it('cancela Enter pendente com Escape', () => { criar(); fixture.componentInstance.buscar('rel'); enter(); (fixture.nativeElement as HTMLElement).dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })); emitir(); expect(executar).not.toHaveBeenCalled(); });
+  it('não executa quando o diálogo já está fechando', () => { criar(); fixture.componentInstance.buscar('rel'); enter(); estado.set(MatDialogState.CLOSING); emitir(); expect(executar).not.toHaveBeenCalled(); expect(referencia.getState).toHaveBeenCalled(); });
 });

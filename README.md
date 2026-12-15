@@ -15,11 +15,12 @@ Em construção.
 - Calendário com visões mês, semana e agenda, eventos que se repetem e os prazos das atividades
 - Quadro de avisos com cores, validade e os fixados no Hoje
 - Checklists avulsas para reusar: compras, malas, documentos
+- Metas por etapas ou por número, com gráfico de evolução, agrupadas em sonhos
 - Aparência de cada pessoa: tema claro, escuro ou automático, cores, fonte, cantos e imagem de fundo
 - Busca rápida (Ctrl+K)
 - PWA instalável
 
-As próximas partes são metas e sonhos, finanças e desempenho. Veja as fatias em [produto.md](produto.md).
+As próximas partes são finanças e desempenho. Veja as fatias em [produto.md](produto.md).
 
 ## Stack
 

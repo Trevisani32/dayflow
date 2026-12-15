@@ -9,7 +9,7 @@ import {
   untracked,
 } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { MatDialogRef } from '@angular/material/dialog';
+import { MatDialogRef, MatDialogState } from '@angular/material/dialog';
 import { ItemDaBusca } from '../../core/busca/busca';
 import { BuscaRapidaService } from '../../core/busca/busca-rapida.service';
 import { Icone } from '../../shared/icone/icone';
@@ -24,6 +24,7 @@ export class Paleta {
   readonly busca = inject(BuscaRapidaService);
   readonly referencia = inject(MatDialogRef<Paleta>);
   readonly ativoId = signal<string | null>(null);
+  private readonly enterPendente = signal(false);
   readonly itens = computed(() => this.busca.itens());
   readonly ativo = computed(() =>
     Math.max(
@@ -43,11 +44,24 @@ export class Paleta {
       const id = untracked(this.ativoId);
       if (itens.length && !itens.some((item) => item.id === id)) this.ativoId.set(itens[0].id);
     });
+    effect(() => {
+      if (!this.enterPendente() || !this.busca.pronto()) return;
+      this.enterPendente.set(false);
+      if (this.referencia.getState() !== MatDialogState.OPEN) return;
+      const itens = untracked(this.itens);
+      if (itens.length) this.executar(itens[untracked(this.ativo)]);
+    });
   }
 
   @HostListener('keydown', ['$event'])
   tecla(evento: KeyboardEvent): void {
     const itens = this.itens();
+    if (evento.key === 'Escape') this.enterPendente.set(false);
+    if (evento.key === 'Enter' && !this.busca.pronto()) {
+      evento.preventDefault();
+      this.enterPendente.set(true);
+      return;
+    }
     if (!itens.length) return;
     if (evento.key === 'ArrowDown' || evento.key === 'ArrowUp') {
       evento.preventDefault();
@@ -62,6 +76,7 @@ export class Paleta {
 
   buscar(termo: string): void {
     this.ativoId.set(null);
+    this.enterPendente.set(false);
     this.busca.definirTermo(termo);
   }
   executar(item: ItemDaBusca): void {

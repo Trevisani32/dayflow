@@ -30,6 +30,9 @@
 @if (avisos.estado() === 'erro') {
   <app-alerta mensagem="Não foi possível carregar os avisos." />
 }
+@if (metas.estado() === 'erro') {
+  <app-alerta mensagem="Não foi possível carregar as metas." />
+}
 <div class="semana">
   @for (dia of semana(); track dia.data; let indice = $index) {
     <button type="button" class="dia-s" [class.hoje]="indice === 0" [attr.aria-label]="dia.rotulo" (click)="irParaDia(dia.data)">
@@ -38,7 +41,7 @@
   }
 </div>
 <div class="bento">
-  <section class="bloco b-3">
+  <section class="bloco b-2">
     <h2>Para hoje <small>{{ total() }} {{ total() === 1 ? 'atividade' : 'atividades' }}</small></h2>
     @for (atividade of paraHoje(); track atividade.id) {
       <div class="linha" [style.--c]="cor(atividade)" [style.--on]="sobreCor(atividade)">
@@ -50,13 +53,29 @@
     }
     @if (!paraHoje().length && atividades.estado() === 'pronto') { <p class="vazio">Nada com prazo para hoje.</p> }
   </section>
-  <section class="bloco b-3">
+  <section class="bloco b-2">
     <h2>Próximos dias <small><a routerLink="/calendario">agenda</a></small></h2>
     @if (proximosDias().length) {
       <app-agenda [grupos]="proximosDias()" (escolher)="abrirItem($event)" />
     } @else if (prontoParaVazio()) {
       <p class="vazio">Nenhum evento nos próximos dias.</p>
     }
+  </section>
+  <section class="bloco b-2">
+    <h2>Metas <small><a routerLink="/metas">ver todas</a></small></h2>
+    @if (metasDoHoje().length) {
+      <div class="metas-an">
+        @for (meta of metasDoHoje(); track meta.id) {
+          <button type="button" class="meta-an" [style.--c]="cor(meta)" (click)="paineisDeMeta.abrir(meta.id)">
+            <div class="anel" role="img" [attr.aria-label]="percentualDaMeta(progressoDaMeta(meta)) + '% concluído'">
+              <svg viewBox="0 0 120 120" aria-hidden="true"><circle class="trilha" cx="60" cy="60" r="50" /><circle class="prog" cx="60" cy="60" r="50" pathLength="100" [attr.stroke-dasharray]="(progressoDaMeta(meta) * 100).toFixed(1) + ' 100'" /></svg>
+              <div><b>{{ percentualDaMeta(progressoDaMeta(meta)) }}%</b></div>
+            </div>
+            <span>{{ meta.titulo }}</span>
+          </button>
+        }
+      </div>
+    } @else if (metasProntas()) { <p class="vazio">Nenhuma meta neste espaço.</p> }
   </section>
   <section class="bloco b-6">
     <h2>Avisos fixados <small><a routerLink="/avisos">ver todos</a></small></h2>

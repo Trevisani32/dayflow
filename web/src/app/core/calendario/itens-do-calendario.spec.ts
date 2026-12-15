@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Atividade } from '../atividades/atividade';
+import type { Meta } from '../metas/meta';
 import type { Ocorrencia } from './evento';
 import {
   compararItens,
@@ -15,6 +16,7 @@ function atividade(parcial: Partial<Atividade> = {}): Atividade {
 function ocorrencia(parcial: Partial<Ocorrencia> = {}): Ocorrencia {
   return { eventoId: 1, espacoId: 1, titulo: 'Evento', data: '2030-05-10', inicio: null, fim: null, local: null, repeticao: null, ...parcial };
 }
+function meta(parcial: Partial<Meta> = {}): Meta { return { id: 1, espacoId: 1, sonhoId: null, titulo: 'Ler 12 livros', prazo: '2030-05-10', medida: 'ETAPAS', situacao: 'ATIVA', unidade: null, alvo: null, valorAtual: null, etapas: [], criadoEm: '', atualizadoEm: '', ...parcial }; }
 function itens(ocorrencias: readonly Ocorrencia[] = [], atividades: readonly Atividade[] = []) {
   return itensDoPeriodo(ocorrencias, atividades, [1], '2030-05-01', '2030-05-31');
 }
@@ -55,4 +57,10 @@ describe('itens do calendário', () => {
     ]).toEqual(['Prazo: Pagar', '09:00 Reunião', 'Evento']));
   it('traduz todas as repetições', () => expect(['DIARIA', 'SEMANAL', 'MENSAL', 'ANUAL'].map((repeticao) => textoDaRepeticao(repeticao as 'DIARIA'))).toEqual(['todo dia', 'toda semana', 'todo mês', 'todo ano']));
   it('não cria chaves para dias vazios', () => expect(itens([ocorrencia({ data: '2030-05-10' })]).has('2030-05-11')).toBe(false));
+  it('inclui meta ativa com chave própria e hora nula', () => { const item = itensDoPeriodo([], [], [1], '2030-05-01', '2030-05-31', [meta()]).get('2030-05-10')?.[0]; expect(item).toMatchObject({ tipo: 'meta', chave: 'meta:1', hora: null }); });
+  it('inclui pausada e exclui concluída e abandonada', () => expect(itensDoPeriodo([], [], [1], '2030-05-01', '2030-05-31', [meta({ situacao: 'PAUSADA' }), meta({ id: 2, situacao: 'CONCLUIDA' }), meta({ id: 3, situacao: 'ABANDONADA' })]).get('2030-05-10')?.map((item) => item.id)).toEqual([1]));
+  it('não inclui meta de espaço fora da seleção', () => expect(itensDoPeriodo([], [], [1], '2030-05-01', '2030-05-31', [meta({ espacoId: 2 })]).size).toBe(0));
+  it('ordena evento de dia todo, prazo e meta pelo tipo', () => expect(itensDoPeriodo([ocorrencia({ titulo: 'Z evento' })], [atividade({ titulo: 'Z prazo' })], [1], '2030-05-01', '2030-05-31', [meta({ titulo: 'A meta' })]).get('2030-05-10')?.map((item) => item.titulo)).toEqual(['Z evento', 'Z prazo', 'A meta']));
+  it('rotula meta para leitor de tela', () => expect(rotuloDoItem({ chave: 'meta:1', tipo: 'meta', id: 1, espacoId: 1, titulo: 'Ler 12 livros', data: '2030-05-10', hora: null, fim: null, local: null, repeticao: null })).toBe('Meta: Ler 12 livros'));
+  it('mantém resultado anterior sem o sexto argumento', () => expect(itens([ocorrencia()], [atividade()]).get('2030-05-10')?.map((item) => item.tipo)).toEqual(['evento', 'prazo']));
 });

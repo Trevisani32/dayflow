@@ -5,7 +5,7 @@ import { atributosDaAparencia, variaveisDaAparencia } from './variaveis';
 describe('variáveis da aparência', () => {
   const cores = { pessoal: '#7c5cff', trabalho: '#0f9b8e' };
 
-  it('mantém os nomes, famílias e rótulos das fontes do mockup', () => {
+  it('mantém os nomes, famílias e rótulos das fontes do protótipo aprovado', () => {
     expect(FONTES).toMatchObject({
       jakarta: {
         nome: 'Plus Jakarta Sans',

@@ -13,6 +13,9 @@ import { GrupoDaAgenda, ItemDoCalendario, itensDoPeriodo } from '../../core/cale
 import { AuthService } from '../../core/auth/auth.service';
 import { sobreCor } from '../../core/aparencia/contraste';
 import { AtividadesService } from '../../core/atividades/atividades.service';
+import { MetasService } from '../../core/metas/metas.service';
+import { metasDoHoje as filtrarMetasDoHoje, percentual as percentualDaMeta, progressoDaMeta } from '../../core/metas/progresso';
+import type { Meta } from '../../core/metas/meta';
 import { AvisosService } from '../../core/avisos/avisos.service';
 import { ordenarAvisos, vigente } from '../../core/avisos/datas-do-aviso';
 import { chaveDosIds } from '../../core/calendario/eventos.service';
@@ -38,6 +41,7 @@ import { Agenda } from '../../shared/agenda/agenda';
 import { PaineisDeAtividade } from '../atividades/paineis-de-atividade';
 import { PaineisDeEvento } from '../calendario/paineis-de-evento';
 import { PaineisDeAviso } from '../avisos/paineis-de-aviso';
+import { PaineisDeMeta } from '../metas/paineis-de-meta';
 import { Nota } from '../../shared/nota/nota';
 
 @Component({
@@ -52,9 +56,11 @@ export class Hoje {
   readonly atividades = inject(AtividadesService);
   readonly eventos = inject(EventosService);
   readonly avisos = inject(AvisosService);
+  readonly metas = inject(MetasService);
   readonly paineis = inject(PaineisDeAtividade);
   readonly paineisDeEvento = inject(PaineisDeEvento);
   readonly paineisDeAviso = inject(PaineisDeAviso);
+  readonly paineisDeMeta = inject(PaineisDeMeta);
   private readonly confete = inject(Confete);
   private readonly aviso = inject(AvisoRapido);
   readonly selecao = inject(SelecaoDeEspaco);
@@ -88,6 +94,7 @@ export class Hoje {
       ids,
       hoje,
       somarDias(hoje, 6),
+      this.metas.metas(),
     );
   });
   readonly eventosDeHoje = computed(() =>
@@ -111,6 +118,13 @@ export class Hoje {
   readonly avisosProntos = computed(() => {
     const ids = this.selecao.idsSelecionados() ?? [];
     return this.avisos.estado() === 'pronto' && this.avisos.idsCarregados() === chaveDosIds(ids);
+  });
+  readonly metasDoHoje = computed(() =>
+    filtrarMetasDoHoje(this.metas.metas(), this.selecao.idsSelecionados() ?? []),
+  );
+  readonly metasProntas = computed(() => {
+    const ids = this.selecao.idsSelecionados() ?? [];
+    return this.metas.estado() === 'pronto' && this.metas.idsCarregados() === chaveDosIds(ids);
   });
   readonly resumo = computed(() => {
     const pendentes = this.pendentes();
@@ -167,6 +181,10 @@ export class Hoje {
     });
     effect(() => {
       const ids = this.selecao.idsSelecionados();
+      if (ids?.length) untracked(() => void this.metas.carregar(ids));
+    });
+    effect(() => {
+      const ids = this.selecao.idsSelecionados();
       const dia = this.hoje();
       if (ids?.length) untracked(() => void this.eventos.carregar(ids, dia, somarDias(dia, 6)));
     });
@@ -180,7 +198,7 @@ export class Hoje {
     return this.espacosService.espacos().find((espaco) => espaco.id === id)?.nome ?? '';
   }
 
-  cor(atividade: Pick<Atividade, 'espacoId'>): string {
+  cor(atividade: Pick<Atividade | Meta, 'espacoId'>): string {
     return (
       this.espacosService.espacos().find((espaco) => espaco.id === atividade.espacoId)?.cor ??
       'var(--acc)'
@@ -200,6 +218,8 @@ export class Hoje {
   itensFeitos(atividade: Atividade): number {
     return atividade.itens.filter((item) => item.feito).length;
   }
+  percentualDaMeta = percentualDaMeta;
+  progressoDaMeta = progressoDaMeta;
 
   abrirItem(item: ItemDoCalendario): void {
     if (item.tipo === 'evento') this.paineisDeEvento.abrir(item.id);

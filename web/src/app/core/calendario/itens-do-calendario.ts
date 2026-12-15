@@ -1,9 +1,10 @@
 import type { Atividade } from '../atividades/atividade';
+import type { Meta } from '../metas/meta';
 import { Ocorrencia, Repeticao } from './evento';
 
 export interface ItemDoCalendario {
   readonly chave: string;
-  readonly tipo: 'evento' | 'prazo';
+  readonly tipo: 'evento' | 'prazo' | 'meta';
   readonly id: number;
   readonly espacoId: number;
   readonly titulo: string;
@@ -25,7 +26,7 @@ export function compararItens(a: ItemDoCalendario, b: ItemDoCalendario): number 
   const horaB = b.tipo === 'evento' ? (b.hora ?? '') : '';
   return (
     horaA.localeCompare(horaB) ||
-    (a.tipo === 'evento' ? 0 : 1) - (b.tipo === 'evento' ? 0 : 1) ||
+    ({ evento: 0, prazo: 1, meta: 2 }[a.tipo] - { evento: 0, prazo: 1, meta: 2 }[b.tipo]) ||
     a.titulo.localeCompare(b.titulo, 'pt-BR') ||
     a.id - b.id
   );
@@ -37,6 +38,7 @@ export function itensDoPeriodo(
   ids: readonly number[],
   de: string,
   ate: string,
+  metas: readonly Pick<Meta, 'id' | 'espacoId' | 'titulo' | 'prazo' | 'situacao'>[] = [],
 ): ReadonlyMap<string, readonly ItemDoCalendario[]> {
   const selecionados = new Set(ids);
   const porDia = new Map<string, ItemDoCalendario[]>();
@@ -76,6 +78,10 @@ export function itensDoPeriodo(
       repeticao: null,
     });
   });
+  metas.forEach((meta) => {
+if (!meta.prazo || meta.situacao === 'CONCLUIDA' || meta.situacao === 'ABANDONADA') return;
+    adicionar({ chave: `meta:${meta.id}`, tipo: 'meta', id: meta.id, espacoId: meta.espacoId, titulo: meta.titulo, data: meta.prazo, hora: null, fim: null, local: null, repeticao: null });
+  });
   return new Map(
     [...porDia.entries()].map(([data, itens]) => [data, itens.sort(compararItens)] as const),
   );
@@ -83,6 +89,7 @@ export function itensDoPeriodo(
 
 export function rotuloDoItem(item: ItemDoCalendario): string {
   if (item.tipo === 'prazo') return `Prazo: ${item.titulo}`;
+  if (item.tipo === 'meta') return `Meta: ${item.titulo}`;
   return item.hora ? `${item.hora} ${item.titulo}` : item.titulo;
 }
 

@@ -133,4 +133,16 @@ describe('Checklist', () => {
     await new Promise(requestAnimationFrame);
     expect(document.activeElement?.getAttribute('aria-label')).toBe('Descer C');
   });
+
+  it('mantém Novo item quando textoDoCampo não é informado', () => {
+    const fixture = criar();
+    expect((fixture.nativeElement.querySelector('#novo-item') as HTMLInputElement).placeholder).toBe('Novo item');
+  });
+
+  it('usa textoDoCampo como placeholder do item novo', () => {
+    const fixture = criar();
+    fixture.componentRef.setInput('textoDoCampo', 'Nova etapa');
+    fixture.detectChanges();
+    expect((fixture.nativeElement.querySelector('#novo-item') as HTMLInputElement).placeholder).toBe('Nova etapa');
+  });
 });

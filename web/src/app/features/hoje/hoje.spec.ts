@@ -12,11 +12,14 @@ import { AuthService } from '../../core/auth/auth.service';
 import { SelecaoDeEspaco } from '../../core/espacos/selecao-de-espaco';
 import { EspacosService } from '../../core/espacos/espacos.service';
 import { Relogio } from '../../core/tempo/relogio';
+import type { Meta } from '../../core/metas/meta';
+import { MetasService } from '../../core/metas/metas.service';
 import { AvisoRapido } from '../../shared/aviso-rapido/aviso-rapido';
 import { Confete } from '../../shared/confete/confete';
 import { PaineisDeAtividade } from '../atividades/paineis-de-atividade';
 import { PaineisDeEvento } from '../calendario/paineis-de-evento';
 import { PaineisDeAviso } from '../avisos/paineis-de-aviso';
+import { PaineisDeMeta } from '../metas/paineis-de-meta';
 import { Hoje } from './hoje';
 
 function atividade(parcial: Partial<Atividade> = {}): Atividade {
@@ -56,6 +59,7 @@ function ocorrencia(parcial: Partial<Ocorrencia> = {}): Ocorrencia {
 function avisoDoMural(parcial: Partial<Aviso> = {}): Aviso {
   return { id: 1, espacoId: 1, texto: 'Recado fixado', cor: 'AMARELO', fixado: true, validade: null, criadoEm: '2026-12-10T10:00:00Z', atualizadoEm: '2026-12-10T10:00:00Z', ...parcial };
 }
+function meta(parcial: Partial<Meta> = {}): Meta { return { id: 1, espacoId: 1, sonhoId: null, titulo: 'Ler', prazo: null, medida: 'ETAPAS', situacao: 'ATIVA', unidade: null, alvo: null, valorAtual: null, etapas: [{ id: 1, texto: 'A', feito: false }, { id: 2, texto: 'B', feito: false }, { id: 3, texto: 'C', feito: true }], criadoEm: '', atualizadoEm: '', ...parcial }; }
 
 describe('Hoje', () => {
   function criar(
@@ -79,6 +83,11 @@ describe('Hoje', () => {
     carregarAvisos: ReturnType<typeof vi.fn>;
     fixarAviso: ReturnType<typeof vi.fn>;
     paineisDeAviso: { abrir: ReturnType<typeof vi.fn> };
+    metas: WritableSignal<readonly Meta[]>;
+    estadoMetas: WritableSignal<'vazio' | 'carregando' | 'pronto' | 'erro'>;
+    idsMetas: WritableSignal<string | null>;
+    carregarMetas: ReturnType<typeof vi.fn>;
+    paineisDeMeta: { abrir: ReturnType<typeof vi.fn> };
   } {
     const atividades = signal(lista);
     const ocorrencias = signal<readonly Ocorrencia[]>([]);
@@ -98,7 +107,12 @@ describe('Hoje', () => {
     const idsAvisos = signal<string | null>('1');
     const carregarAvisos = vi.fn(() => avisos());
     const fixarAviso = vi.fn();
+    const metas = signal<readonly Meta[]>([]);
+    const estadoMetas = signal<'vazio' | 'carregando' | 'pronto' | 'erro'>('pronto');
+    const idsMetas = signal<string | null>('1');
+    const carregarMetas = vi.fn(() => Promise.resolve());
     const paineisDeAviso = { abrir: vi.fn() };
+    const paineisDeMeta = { abrir: vi.fn() };
     TestBed.configureTestingModule({
       imports: [Hoje],
       providers: [
@@ -133,10 +147,12 @@ describe('Hoje', () => {
           },
         },
         { provide: AvisosService, useValue: { avisos, estado: estadoAvisos, idsCarregados: idsAvisos, carregar: carregarAvisos, fixar: fixarAviso } },
+        { provide: MetasService, useValue: { metas, estado: estadoMetas, idsCarregados: idsMetas, carregar: carregarMetas } },
         { provide: Relogio, useValue: { agora } },
         { provide: PaineisDeAtividade, useValue: { abrirNova: nova, abrir: vi.fn() } },
         { provide: PaineisDeEvento, useValue: { abrir: vi.fn() } },
         { provide: PaineisDeAviso, useValue: paineisDeAviso },
+        { provide: PaineisDeMeta, useValue: paineisDeMeta },
         provideRouter([]),
         { provide: Confete, useValue: confete },
         { provide: AvisoRapido, useValue: aviso },
@@ -144,7 +160,7 @@ describe('Hoje', () => {
     });
     const fixture = TestBed.createComponent(Hoje);
     fixture.detectChanges();
-    return { fixture, mover, nova, agora, ocorrencias, janela, estadoEventos, carregarEventos, confete, aviso, avisos, estadoAvisos, idsAvisos, carregarAvisos, fixarAviso, paineisDeAviso };
+    return { fixture, mover, nova, agora, ocorrencias, janela, estadoEventos, carregarEventos, confete, aviso, avisos, estadoAvisos, idsAvisos, carregarAvisos, fixarAviso, paineisDeAviso, metas, estadoMetas, idsMetas, carregarMetas, paineisDeMeta };
   }
 
   it.each([
@@ -336,11 +352,28 @@ describe('Hoje', () => {
     const { carregarEventos } = criar();
     expect(carregarEventos).toHaveBeenCalledWith([1], '2026-12-10', '2026-12-16');
   });
-  it('mantém o link Agenda e os dois blocos no layout b-3', () => {
+  it('mantém o link Agenda e move os blocos para o layout b-2', () => {
     const { fixture } = criar();
     expect(fixture.nativeElement.querySelector('a.btn.vidro')?.getAttribute('href')).toBe('/calendario');
-    expect(fixture.nativeElement.querySelectorAll('.bento .b-3')).toHaveLength(2);
+    expect(fixture.nativeElement.querySelectorAll('.bento .b-2')).toHaveLength(3);
   });
+  it('carrega metas com os espaços selecionados', () => {
+    const { carregarMetas } = criar();
+    expect(carregarMetas).toHaveBeenCalledWith([1]);
+  });
+  it('mostra só metas ativas dos espaços atuais, até quatro', () => {
+    const { fixture, metas } = criar();
+    metas.set([meta({ titulo: 'A' }), meta({ id: 2, titulo: 'Pausada', situacao: 'PAUSADA' }), meta({ id: 3, titulo: 'Concluída', situacao: 'CONCLUIDA' }), meta({ id: 4, titulo: 'Outro espaço', espacoId: 2 }), meta({ id: 5, titulo: 'B' }), meta({ id: 6, titulo: 'C' }), meta({ id: 7, titulo: 'D' }), meta({ id: 8, titulo: 'E' })]);
+    fixture.detectChanges();
+    expect(Array.from(fixture.nativeElement.querySelectorAll('.meta-an > span') as NodeListOf<Element>).map((elemento) => elemento.textContent?.trim())).toEqual(['A', 'B', 'C', 'D']);
+  });
+  it('usa progresso exato no traço e arredondado no texto da meta', () => {
+    const { fixture, metas } = criar(); metas.set([meta({ etapas: [{ id: 1, texto: 'A', feito: true }, { id: 2, texto: 'B', feito: false }, { id: 3, texto: 'C', feito: false }] })]); fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('.meta-an .anel')?.getAttribute('aria-label')).toBe('33% concluído');
+    expect(fixture.nativeElement.querySelector('.meta-an circle.prog')?.getAttribute('stroke-dasharray')).toBe('33.3 100');
+  });
+  it('abre a meta ao clicar no anel', () => { const { fixture, metas, paineisDeMeta } = criar(); metas.set([meta()]); fixture.detectChanges(); (fixture.nativeElement.querySelector('.meta-an') as HTMLButtonElement).click(); expect(paineisDeMeta.abrir).toHaveBeenCalledWith(1); });
+  it('espera a resposta das metas antes do vazio', () => { const { fixture, estadoMetas, idsMetas } = criar(); estadoMetas.set('carregando'); fixture.detectChanges(); expect(fixture.nativeElement.textContent).not.toContain('Nenhuma meta neste espaço.'); estadoMetas.set('pronto'); idsMetas.set('1'); fixture.detectChanges(); expect(fixture.nativeElement.textContent).toContain('Nenhuma meta neste espaço.'); });
   it('mostra só avisos fixados vigentes selecionados, em mural mini e na ordem', () => {
     const { fixture } = criar([], undefined, [
       avisoDoMural({ id: 1, texto: 'Comum', fixado: false }),
@@ -385,4 +418,5 @@ describe('Hoje', () => {
     const bloco = fixture.nativeElement.querySelector('.bento .bloco.b-6');
     expect(bloco?.querySelector('a')?.getAttribute('href')).toBe('/avisos');
   });
+  it('abre o painel da meta pelo id da própria meta', () => { const { fixture, metas, paineisDeMeta } = criar(); metas.set([meta({ id: 7, espacoId: 1 })]); fixture.detectChanges(); (fixture.nativeElement.querySelector('.meta-an') as HTMLButtonElement).click(); expect(paineisDeMeta.abrir).toHaveBeenCalledWith(7); });
 });

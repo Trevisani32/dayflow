@@ -49,6 +49,12 @@ export const routes: Routes = [
           import('./features/calendario/calendario').then((modulo) => modulo.CalendarioTela),
       },
       {
+        path: 'metas',
+        title: 'Metas e sonhos | DayFlow',
+        data: { titulo: 'Metas e sonhos', seletorDeEspaco: true },
+        loadComponent: () => import('./features/metas/metas').then((modulo) => modulo.MetasTela),
+      },
+      {
         path: 'avisos',
         title: 'Avisos | DayFlow',
         data: { titulo: 'Avisos', seletorDeEspaco: true },

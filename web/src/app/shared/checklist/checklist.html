@@ -21,7 +21,7 @@
   }
   <form class="rapido" (submit)="$event.preventDefault(); aoAdicionar(campo.value)">
     <label class="vo" [attr.for]="idDoCampo()">{{ rotuloDoCampo() }}</label>
-    <input #campo [id]="idDoCampo()" maxlength="200" placeholder="Novo item" />
+    <input #campo [id]="idDoCampo()" maxlength="200" [placeholder]="textoDoCampo()" />
     <button type="submit" class="btn min sec">Adicionar</button>
   </form>
 </div>

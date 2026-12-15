@@ -68,6 +68,14 @@ describe('Topo', () => {
     expect(fixture.nativeElement.querySelector('h1')?.textContent?.trim()).toBe('Calendário');
   });
 
+  it('mostra Metas e sonhos com seletor na rota de metas', () => {
+    fixture.detectChanges();
+    eventos.next(new NavigationEnd(1, '/metas', '/metas'));
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('h1')?.textContent?.trim()).toBe('Metas e sonhos');
+    expect(fixture.nativeElement.querySelector('app-seletor-de-espaco')).not.toBeNull();
+  });
+
   it('mostra o seletor de espaço na rota do calendário', () => {
     fixture.detectChanges();
     eventos.next(new NavigationEnd(1, '/calendario', '/calendario'));

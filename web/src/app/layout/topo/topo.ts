@@ -43,7 +43,7 @@ export class Topo {
       'Hoje',
   );
   readonly mostraSeletor = computed(
-    () => ['/', '/atividades', '/calendario', '/avisos', '/checklists', '/mais'].includes(this.caminho()),
+    () => ['/', '/atividades', '/calendario', '/metas', '/avisos', '/checklists', '/mais'].includes(this.caminho()),
   );
   private readonly escuroInterno = signal(this.documento.documentElement.dataset['esc'] === 'dark');
   readonly escuro = this.escuroInterno.asReadonly();
