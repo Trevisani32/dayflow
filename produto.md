@@ -132,19 +132,17 @@ Veja o [ADR 0002](decisoes/0002-espacos-pessoal-trabalho-casal.md).
 - **Meta:** objetivo concreto, com prazo opcional, ligado ou não a um sonho. Há duas
   formas de medir:
   - **por etapas:** um checklist de marcos, e o progresso é a fração concluída;
-  - **numérica:** valor atual e valor alvo, com unidade (R$, livros, km, kg…). Cada
-    registro de progresso tem data, e isso gera o **gráfico de evolução**.
+  - **numérica:** valor atual e valor alvo, com unidade (R$, livros, km, kg…). Cada registro é o total acumulado numa data (hoje ou antes); registrar de novo a mesma data troca o valor, e isso gera o **gráfico de evolução**. O progresso para em 100%.
 - A forma de medir é escolhida na criação e não muda depois.
   - Na numérica, a pessoa informa a unidade, o alvo e, se quiser, onde está hoje.
     Esse valor vira o primeiro registro.
   - Na por etapas, ela escreve as etapas, uma por linha, e pode acrescentar outras depois.
 - Situações da meta: ativa, pausada, concluída ou abandonada.
   - Concluídas e abandonadas saem da lista principal e ficam em **Encerradas**.
-  - A abandonada também deixa de contar no progresso do sonho.
+  - A abandonada também deixa de contar no progresso do sonho, que é a média das metas ligadas.
   - Só as ativas aparecem no Hoje e entram em "metas no ritmo".
-- O sonho tem nome, descrição, espaço e uma ilustração. A meta entra no sonho pela
-  criação ou pela edição dela. Excluir um sonho mantém as metas, que viram metas
-  soltas.
+- O sonho tem nome, descrição opcional, espaço e uma ilustração (montanha ou casa). A meta entra no sonho pela criação ou pela edição dela, e só num sonho do mesmo espaço. Excluir um sonho mantém as metas, que viram metas soltas; mudar o sonho de espaço leva as metas junto.
+- Limites: nome do sonho até 60 caracteres e descrição até 160; título da meta até 80; até 50 sonhos e 200 metas por espaço; até 50 etapas e 1000 registros por meta; alvo e valores de 0 a 1.000.000.000, com até duas casas.
 - Serve aos três espaços: metas pessoais, profissionais e sonhos do casal.
 
 ### Finanças (simples)
@@ -296,7 +294,7 @@ Antes chamada Família. Reúne o que se ajusta uma vez e raramente muda:
 - A aparência é **de cada pessoa**. Fica salva na conta e vale em todos os aparelhos.
 - Tudo é feito com variáveis CSS, então trocar a aparência não exige recarregar a página.
 - Também há **busca rápida** (Ctrl+K ou /): ela acha atividades, metas, eventos, avisos e listas, cria itens e leva às telas.
-- No celular, a barra de baixo tem Hoje, Quadro, Agenda e **Mais**; o Mais leva às outras telas.
+- No celular, a barra de baixo tem Hoje, Quadro, Agenda, Metas e **Mais**; o Mais leva às outras telas.
 - As animações (entrada das telas, anel do dia, confete ao concluir uma atividade) respeitam o "reduzir movimento" do sistema.
 
 ## Reaproveitamento do Flux
@@ -329,7 +327,7 @@ Cada fatia entrega uma parte usável e testada de ponta a ponta. Não há deploy
 | 02 | **No ar:** servidor, deploy automático e backup (ADR 0011) | feita |
 | 03 | **Calendário:** eventos com repetição; prazos das atividades no calendário; próximos eventos no Hoje | feita |
 | 04 | **Avisos e checklists avulsas** | feita |
-| 05 | **Metas e sonhos:** etapas, metas numéricas e gráfico de evolução | — |
+| 05 | **Metas e sonhos:** etapas, metas numéricas e gráfico de evolução | feita |
 | 06 | **Finanças:** categorias, lançamentos, contas fixas no calendário, orçamento e gráficos (provavelmente dividida em 06a e 06b) | — |
 | 07 | **Painel e desempenho:** Hoje consolidado; tela Desempenho com um painel por item (Pessoal e cada trabalho); registro de tempo com cronômetro | — |
 | 08 | ~~Lembretes: push no celular e resumo do dia~~ | removida: o push precisa de um servidor público (ADR 0008) |
