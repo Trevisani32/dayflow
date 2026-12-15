@@ -174,6 +174,15 @@ export function dataEmSaoPaulo(dias = 0): string {
   return data.toISOString().slice(0, 10);
 }
 
+export function dataPorExtenso(data: string): string {
+  return new Intl.DateTimeFormat('pt-BR', {
+    timeZone: 'UTC',
+    day: 'numeric',
+    month: 'long',
+    year: 'numeric',
+  }).format(new Date(`${data}T00:00:00Z`));
+}
+
 export async function painelDaNovaAtividadePronto(page: Page): Promise<Locator> {
   const painel = page.getByRole('dialog', { name: 'Nova atividade' });
   await expect(painel.getByLabel('Prioridade')).toHaveValue('MEDIA');
@@ -242,7 +251,12 @@ export async function criarTrabalho(page: Page, nomeDoTrabalho: string): Promise
   await page.getByRole('button', { name: 'Adicionar trabalho', exact: true }).click();
   const painel = await painelDoTrabalhoPronto(page, 'Novo trabalho');
   await painel.getByLabel('Nome', { exact: true }).fill(nomeDoTrabalho);
+  const criado = page.waitForResponse((resposta) =>
+    resposta.request().method() === 'POST' && resposta.url().endsWith('/api/espacos') && resposta.status() === 201,
+  );
   await painel.getByRole('button', { name: 'Criar trabalho', exact: true }).click();
+  await criado;
+  await expect(painel).toHaveCount(0);
 }
 
 export async function painelDoAvisoPronto(
@@ -312,6 +326,68 @@ export async function criarLista(
   const resposta = await criada;
   await expect(page.locator('.aviso-rapido').last()).toContainText('Lista criada.');
   await expect(painel).toHaveCount(0);
+  return Number((await resposta.json() as { id: number }).id);
+}
+
+export async function painelDaMetaPronto(page: Page): Promise<Locator> {
+  const painel = page.getByRole('dialog', { name: 'Nova meta', exact: true });
+  await expect(painel.getByRole('radio', { name: 'Por etapas', exact: true })).toBeChecked();
+  return painel;
+}
+
+export async function criarMetaPorEtapas(
+  page: Page,
+  dados: { readonly titulo: string; readonly etapas: readonly string[]; readonly espaco?: string; readonly sonho?: string; readonly prazo?: string },
+): Promise<number> {
+  const criar = await abrirCriar(page);
+  await criar.getByRole('button', { name: /^Meta/ }).click();
+  const painel = await painelDaMetaPronto(page);
+  await painel.getByLabel('Meta', { exact: true }).fill(dados.titulo);
+  await painel.getByLabel('Etapas, uma por linha', { exact: true }).fill(dados.etapas.join('\n'));
+  if (dados.espaco) await painel.getByLabel('Espaço', { exact: true }).selectOption({ label: dados.espaco });
+  if (dados.sonho) await painel.getByLabel('Sonho (opcional)', { exact: true }).selectOption({ label: dados.sonho });
+  if (dados.prazo) await painel.getByLabel('Prazo (opcional)', { exact: true }).fill(dados.prazo);
+  const criada = page.waitForResponse((resposta) => resposta.request().method() === 'POST' && resposta.url().endsWith('/api/metas') && resposta.status() === 201);
+  await painel.getByRole('button', { name: 'Criar meta', exact: true }).click();
+  const resposta = await criada;
+  await expect(page.locator('.aviso-rapido').last()).toContainText('Meta criada.');
+  return Number((await resposta.json() as { id: number }).id);
+}
+
+export async function criarMetaNumerica(
+  page: Page,
+  dados: { readonly titulo: string; readonly unidade: string; readonly alvo: string; readonly inicial?: string },
+): Promise<number> {
+  const criar = await abrirCriar(page);
+  await criar.getByRole('button', { name: /^Meta/ }).click();
+  const painel = await painelDaMetaPronto(page);
+  await painel.getByText('Por número', { exact: true }).click();
+  await painel.getByLabel('Meta', { exact: true }).fill(dados.titulo);
+  await painel.getByLabel('Unidade', { exact: true }).fill(dados.unidade);
+  await painel.getByLabel('Alvo', { exact: true }).fill(dados.alvo);
+  if (dados.inicial) await painel.getByLabel('Onde você está hoje (opcional)', { exact: true }).fill(dados.inicial);
+  const criada = page.waitForResponse((resposta) => resposta.request().method() === 'POST' && resposta.url().endsWith('/api/metas') && resposta.status() === 201);
+  await painel.getByRole('button', { name: 'Criar meta', exact: true }).click();
+  const resposta = await criada;
+  await expect(page.locator('.aviso-rapido').last()).toContainText('Meta criada.');
+  return Number((await resposta.json() as { id: number }).id);
+}
+
+export async function criarSonho(
+  page: Page,
+  dados: { readonly nome: string; readonly ilustracao?: 'Montanha' | 'Casa'; readonly espaco?: string },
+): Promise<number> {
+  await page.goto('/metas');
+  await page.getByRole('button', { name: 'Sonho', exact: true }).click();
+  const painel = page.getByRole('dialog', { name: 'Novo sonho', exact: true });
+  await expect(painel.getByRole('radio', { name: 'Montanha', exact: true })).toBeChecked();
+  await painel.getByLabel('Sonho', { exact: true }).fill(dados.nome);
+  if (dados.ilustracao) await painel.getByText(dados.ilustracao, { exact: true }).click();
+  if (dados.espaco) await painel.getByLabel('Espaço', { exact: true }).selectOption({ label: dados.espaco });
+  const criado = page.waitForResponse((resposta) => resposta.request().method() === 'POST' && resposta.url().endsWith('/api/sonhos') && resposta.status() === 201);
+  await painel.getByRole('button', { name: 'Criar sonho', exact: true }).click();
+  const resposta = await criado;
+  await expect(page.locator('.aviso-rapido').last()).toContainText('Sonho criado. Agora ligue metas a ele.');
   return Number((await resposta.json() as { id: number }).id);
 }
 

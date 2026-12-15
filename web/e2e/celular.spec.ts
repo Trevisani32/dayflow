@@ -16,10 +16,10 @@ test('Aparência não tem rolagem horizontal', async ({ page }) => {
   await page.goto('/aparencia');
   await semRolagemHorizontal(page);
 });
-test('navegação inferior tem quatro itens sem sobreposição e painel abre como folha', async ({ page }) => {
+test('navegação inferior tem cinco itens sem sobreposição e painel abre como folha', async ({ page }) => {
   await entrarNoHoje(page);
-  await expect(page.locator('.inferior a')).toHaveCount(4);
-  await expect(page.locator('.inferior a span')).toHaveText(['Hoje', 'Quadro', 'Agenda', 'Mais']);
+  await expect(page.locator('.inferior a')).toHaveCount(5);
+  await expect(page.locator('.inferior a span')).toHaveText(['Hoje', 'Quadro', 'Agenda', 'Metas', 'Mais']);
   const limites = await page.locator('.inferior a span').evaluateAll((elementos) =>
     elementos.map((elemento) => {
       const retangulo = elemento.getBoundingClientRect();
@@ -33,6 +33,19 @@ test('navegação inferior tem quatro itens sem sobreposição e painel abre com
   await page.getByRole('button', { name: 'Adicionar trabalho' }).click();
   await expect(page.locator('.painel-baixo')).toBeVisible();
   await expect(page.locator('.painel-baixo')).toHaveCSS('width', '375px');
+});
+test('navegação inferior com cinco itens não se sobrepõe a 320 px', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 640 });
+  await entrarNoHoje(page);
+  const limites = await page.locator('.inferior a span').evaluateAll((elementos) => elementos.map((elemento) => {
+    const retangulo = elemento.getBoundingClientRect();
+    return { esquerda: retangulo.left, direita: retangulo.right, cima: retangulo.top, baixo: retangulo.bottom };
+  }));
+  for (let indice = 1; indice < limites.length; indice += 1) {
+    const anterior = limites[indice - 1]!; const atual = limites[indice]!;
+    const sobrepoe = atual.esquerda < anterior.direita && atual.direita > anterior.esquerda && atual.cima < anterior.baixo && atual.baixo > anterior.cima;
+    expect(sobrepoe).toBe(false);
+  }
 });
 test('Mais leva a Avisos, Checklists, Configuração e Aparência', async ({ page }) => {
   await entrarNoHoje(page);
