@@ -1,5 +1,5 @@
 /* Gerado a partir do protótipo aprovado da tela de acesso. Não edite à mão. */
-/* Isolamento: o CSS global do app não chega aqui dentro, e cada regra do mockup leva o prefixo #acesso. */
+/* Isolamento: o CSS global do app não chega aqui dentro, e cada regra do protótipo aprovado leva o prefixo #acesso. */
 #acesso{all:initial;display:block;color-scheme:inherit;-webkit-locale:inherit}
 #acesso :where(:not(svg,svg *)),#acesso :where(:not(svg,svg *))::before,#acesso :where(:not(svg,svg *))::after{all:revert}
 /* Tela de entrar do DayFlow — proposta A (Vitrine), escolhida em 2026-12-09.
