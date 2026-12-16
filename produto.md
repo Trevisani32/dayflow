@@ -147,37 +147,33 @@ Veja o [ADR 0002](decisoes/0002-espacos-pessoal-trabalho-casal.md).
 
 ### Finanças (simples)
 
-Módulo próprio, bem menor que o Flux, que reaproveita o código dele (ver abaixo). Fica
-nos espaços **Pessoal** e **Casal**.
+Módulo próprio, bem menor que o Flux, que reaproveita o código dele (ver abaixo). Fica **só no espaço Pessoal** (decidido em 2026-12-15); os trabalhos não têm finanças. As do Casal entram com a fatia do Casal.
 
-- **Categorias (2026-12-08):** as padrão mais as próprias, como no Flux, mas **num
-  nível só** (sem subcategorias, por enquanto).
+- **Categorias (2026-12-15):** as padrão mais as próprias, em **dois níveis**: categoria e subcategoria. A subcategoria herda o tipo da mãe, e o lançamento e a conta fixa usam qualquer uma das duas.
   - Ficam em Configuração, com um atalho em Finanças. Também dá para criar uma na
     hora, dentro do lançamento ou da conta fixa ("+ Nova categoria…").
   - Cada uma é de **despesa** ou de **receita**. O tipo não muda depois de criada, e o
     lançamento só oferece as categorias do tipo dele.
-  - O nome não se repete entre as ativas do mesmo tipo, sem diferenciar acentos e
-    maiúsculas. Renomear muda o nome em todos os usos.
+  - O nome não se repete entre as ativas do mesmo tipo, com a mesma mãe, sem diferenciar acentos e maiúsculas. Renomear muda o nome em todos os usos.
   - Categoria em uso (lançamento, conta fixa ou orçamento) não se exclui: ela é
-    **arquivada**, some das opções e o histórico continua. "Reativar" traz de volta.
+    **arquivada**, some das opções e o histórico continua. "Reativar" traz de volta. Arquivar uma categoria arquiva as subcategorias dela; reativar traz de volta as que foram juntas.
 - **Lançamentos:** receita ou despesa, com valor, data, categoria e descrição.
   - Dá para editar e excluir pelo próprio lançamento.
-  - No Casal, há o campo opcional **"pago por"**.
   - **Não há** contas bancárias, cartão, transferências nem importação de extrato.
 - **Contas fixas:** aluguel, luz, academia… São recorrências mensais com ocorrências
-  calculadas, como no Flux.
+  calculadas, como no Flux. Só de despesa.
   - Têm descrição, valor, categoria, **dia do vencimento**, primeiro vencimento (este
     mês ou o próximo) e um fim opcional. Em meses mais curtos, vencem no último dia.
   - **Valor que muda** (luz, água): o valor cadastrado é uma estimativa. Ao marcar
     como paga, a pessoa informa quanto veio.
   - Elas aparecem no calendário e no Hoje.
-  - **Marcar como paga** cria o lançamento.
+  - **Marcar como paga** cria o lançamento do mês; excluir esse lançamento desfaz o pagamento.
   - Excluir a conta fixa encerra as próximas ocorrências. Os lançamentos já pagos
     continuam.
-- **Orçamento** mensal por categoria de despesa. Os limites são editados numa lista
+- **Orçamento** mensal por categoria principal de despesa, o mesmo todo mês; a subcategoria soma na mãe. Os limites são editados numa lista
   só, e a categoria deixada em branco fica sem limite.
 - **Gráficos:**
-  - despesas por categoria no mês;
+  - despesas por categoria no mês, somando as subcategorias na principal;
   - receitas × despesas nos últimos 12 meses;
   - orçamento × realizado.
 - Sem saldo de conta: o número principal é o **resultado do mês** (receitas −
@@ -316,8 +312,7 @@ compartilhada. Veja o [ADR 0001](decisoes/0001-stack-e-reaproveitamento-do-flux.
 
 ## Entregas (fatias)
 
-Cada fatia entrega uma parte usável e testada de ponta a ponta. Não há deploy: o DayFlow
-é projeto de portfólio (ADR 0008).
+Cada fatia entrega uma parte usável e testada de ponta a ponta. Cada entrega na `main` é publicada na instância privada da família (ADR 0011).
 
 | Fatia | Entrega | Situação |
 |---|---|---|
@@ -328,7 +323,7 @@ Cada fatia entrega uma parte usável e testada de ponta a ponta. Não há deploy
 | 03 | **Calendário:** eventos com repetição; prazos das atividades no calendário; próximos eventos no Hoje | feita |
 | 04 | **Avisos e checklists avulsas** | feita |
 | 05 | **Metas e sonhos:** etapas, metas numéricas e gráfico de evolução | feita |
-| 06 | **Finanças:** categorias, lançamentos, contas fixas no calendário, orçamento e gráficos (provavelmente dividida em 06a e 06b) | — |
+| 06 | **Finanças:** categorias em dois níveis, lançamentos, contas fixas no calendário e no Hoje, orçamento e gráficos | feita |
 | 07 | **Painel e desempenho:** Hoje consolidado; tela Desempenho com um painel por item (Pessoal e cada trabalho); registro de tempo com cronômetro | — |
 | 08 | ~~Lembretes: push no celular e resumo do dia~~ | removida: o push precisa de um servidor público (ADR 0008) |
 | 09 | **Espaço do casal:** convite entre duas contas, espaço compartilhado, responsável nas atividades, autor nos avisos, finanças do casal com "pago por". Ordem a definir | adiado |
@@ -346,19 +341,15 @@ Cada fatia entrega uma parte usável e testada de ponta a ponta. Não há deploy
 - app nativo;
 - termos de uso, política de privacidade e LGPD (exclusão de conta e exportação);
 - troca de e-mail;
-- produção: servidor, domínio, deploy e backup (ADR 0008);
 - notificações push e resumo do dia.
 
 ## Decisões pendentes
 
-- **Finanças nos trabalhos:** hoje ficam só no Pessoal. Com vários trabalhos, pode valer
-  separar as receitas por trabalho, por exemplo a de cada freela.
+- **Finanças nos trabalhos:** resolvido em 2026-12-15: ficam só no Pessoal (ADR 0012).
 - **Biblioteca do calendário:** resolvido em 2026-12-11: componente próprio, com o visual do protótipo aprovado (ADR 0009).
 - **Quando entra o registro de tempo:** resolvido em 2026-12-10: só na Fatia 07. A Fatia 01 já grava o início e a conclusão das atividades.
-- **Subcategorias nas finanças:** o Flux tem dois níveis. Aqui começou com um só,
-  para ficar simples. Decidir no plano da Fatia 06.
-- **Receitas fixas:** salário e outras entradas que se repetem viram "contas fixas"
-  de receita? O protótipo só tem despesas fixas. Decidir no plano da Fatia 06.
+- **Subcategorias nas finanças:** resolvido em 2026-12-15: dois níveis (ADR 0012).
+- **Receitas fixas:** resolvido em 2026-12-15: não nesta versão; contas fixas só de despesa (ADR 0012).
 - **Reuniões da agenda contam como tempo?**
   - A favor: eventos com início e fim num trabalho poderiam entrar sozinhos como tempo daquele trabalho.
   - Risco: contar em dobro quando o cronômetro também estiver ligado.
