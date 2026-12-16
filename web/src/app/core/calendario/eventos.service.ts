@@ -1,5 +1,5 @@
 import { HttpClient } from '@angular/common/http';
-import { Injectable, Signal, effect, inject, signal } from '@angular/core';
+import { Injectable, Signal, computed, effect, inject, signal } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 import { AuthService } from '../auth/auth.service';
 import { SelecaoDeEspaco } from '../espacos/selecao-de-espaco';
@@ -29,6 +29,7 @@ export class EventosService {
   private readonly ocorrenciasInternas = signal<readonly Ocorrencia[]>([]);
   private readonly estadoInterno = signal<EstadoDosEventos>('vazio');
   private readonly janelaAplicadaInterna = signal<string | null>(null);
+  private readonly escritasInternas = signal(0);
   private ultimaJanela: Janela | null = null;
   private numeroDoPedido = 0;
   private haviaPessoa = false;
@@ -36,6 +37,7 @@ export class EventosService {
   readonly ocorrencias: Signal<readonly Ocorrencia[]> = this.ocorrenciasInternas.asReadonly();
   readonly estado: Signal<EstadoDosEventos> = this.estadoInterno.asReadonly();
   readonly janelaCarregada: Signal<string | null> = this.janelaAplicadaInterna.asReadonly();
+  readonly escritas = computed(() => this.escritasInternas());
 
   constructor() {
     effect(() => {
@@ -81,18 +83,21 @@ export class EventosService {
 
   async criar(dados: DadosDoEvento): Promise<Evento> {
     const evento = await firstValueFrom(this.http.post<Evento>('/api/eventos', dados));
+    this.escritasInternas.update((quantidade) => quantidade + 1);
     void this.recarregar();
     return evento;
   }
 
   async editar(id: number, dados: DadosDoEvento): Promise<Evento> {
     const evento = await firstValueFrom(this.http.put<Evento>(`/api/eventos/${id}`, dados));
+    this.escritasInternas.update((quantidade) => quantidade + 1);
     void this.recarregar();
     return evento;
   }
 
   async excluir(id: number): Promise<void> {
     await firstValueFrom(this.http.delete<void>(`/api/eventos/${id}`));
+    this.escritasInternas.update((quantidade) => quantidade + 1);
     void this.recarregar();
   }
 

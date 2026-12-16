@@ -35,6 +35,10 @@ export const NAVEGACAO: readonly ItemDeNavegacao[] = [
     palavras: ['metas', 'sonhos', 'objetivos', 'progresso'],
   },
   {
+    rota: '/desempenho', rotulo: 'Desempenho', icone: 'grafico', lugar: 'principal', naBarraDeBaixo: false,
+    palavras: ['tempo', 'horas'],
+  },
+  {
     rota: '/avisos', rotulo: 'Avisos', icone: 'avisos', lugar: 'principal', naBarraDeBaixo: false,
     palavras: ['recado', 'recados', 'mural', 'fixados'],
   },

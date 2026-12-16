@@ -96,6 +96,7 @@
 .barras .t{height:12px;background:var(--soft);border-radius:99px;overflow:hidden}
 .barras .r b{font-variant-numeric:tabular-nums;white-space:nowrap;text-align:right}
 .barras .r b.pos { color: var(--ok); }
+.colunas{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:10px;align-items:end;height:160px;padding-top:8px}.colunas div{display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:4px;height:100%}.colunas i{display:block;width:100%;max-width:46px;border-radius:10px 10px 4px 4px;background:color-mix(in oklab,var(--ink) 14%,transparent);transform-origin:bottom}.colunas div:nth-child(2) i{animation-delay:.05s}.colunas div:nth-child(3) i{animation-delay:.1s}.colunas div:nth-child(4) i{animation-delay:.15s}.colunas div:nth-child(5) i{animation-delay:.2s}.colunas .atual i{background:linear-gradient(var(--acc),color-mix(in oklab,var(--acc) 60%,var(--pessoal)));animation-delay:.25s}@keyframes cresce{from{transform:scaleY(0)}}.colunas b{font-size:14px;font-variant-numeric:tabular-nums}.colunas span{font-size:13px;color:var(--muted);white-space:nowrap}.colunas i{animation:cresce .7s cubic-bezier(.2,.8,.2,1) both}
 
 @media (max-width: 600px) {
   .semana {

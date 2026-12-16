@@ -1,6 +1,6 @@
 import { DOCUMENT } from '@angular/common';
 import { HttpClient } from '@angular/common/http';
-import { Injectable, Signal, effect, inject, signal } from '@angular/core';
+import { Injectable, Signal, computed, effect, inject, signal } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 import { AvisoRapido } from '../../shared/aviso-rapido/aviso-rapido';
 import { AuthService } from '../auth/auth.service';
@@ -23,6 +23,7 @@ export class AtividadesService {
   private readonly documento = inject(DOCUMENT);
   private readonly atividadesInternas = signal<readonly Atividade[]>([]);
   private readonly estadoInterno = signal<EstadoDasAtividades>('vazio');
+  private readonly escritasInternas = signal(0);
   private idsCarregados: readonly number[] | null = null;
   private versaoLocal = 0;
   private fila: Promise<void> | null = null;
@@ -30,6 +31,7 @@ export class AtividadesService {
 
   readonly atividades: Signal<readonly Atividade[]> = this.atividadesInternas.asReadonly();
   readonly estado: Signal<EstadoDasAtividades> = this.estadoInterno.asReadonly();
+  readonly escritas = computed(() => this.escritasInternas());
 
   constructor() {
     effect(() => {
@@ -118,6 +120,7 @@ export class AtividadesService {
     return this.enfileirar(async () => {
       await firstValueFrom(this.http.delete<void>(`/api/atividades/${id}`));
       this.atividadesInternas.update((atuais) => atuais.filter((atividade) => atividade.id !== id));
+      this.escritasInternas.update((quantidade) => quantidade + 1);
     });
   }
 
@@ -226,6 +229,7 @@ export class AtividadesService {
       return atuais.map((atual) => (atual.id === atividade.id ? atividade : atual));
     });
     this.estadoInterno.set('pronto');
+    this.escritasInternas.update((quantidade) => quantidade + 1);
   }
 
   private enfileirar<T>(acao: () => Promise<T>): Promise<T> {

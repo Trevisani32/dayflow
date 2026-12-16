@@ -63,6 +63,17 @@
         (marcar)="marcarItem($event)"
         (remover)="removerItem($event)"
       />
+      <h3>Tempo @if (totalDeMinutos()) { <small>{{ textoDosMinutos(totalDeMinutos()) }} registrados</small> }</h3>
+      <div class="tempo-l">
+        @if (cronometro.cronometro()?.atividadeId === a.id) {
+          <button type="button" class="btn sec min" [disabled]="cronometro.ocupado()" (click)="cronometro.parar()">Parar o cronômetro</button>
+        } @else {
+          <button type="button" class="btn sec min" [disabled]="cronometro.ocupado()" (click)="cronometrar(a)"><app-icone nome="cron" />Cronometrar</button>
+        }<button type="button" class="btn sec min" (click)="informar(a)">Informar o tempo</button>
+      </div>
+      @if (registros().length) {
+        <div class="tempo-r"><h3>Últimos registros</h3><table><tbody>@for (registro of registros(); track registro.id) { <tr><td>{{ registro.dia.slice(8) }}/{{ registro.dia.slice(5, 7) }}</td><td class="v">{{ textoDosMinutos(registro.minutos) }}</td><td><button type="button" class="lk-t" [attr.aria-label]="rotuloDeEditar(registro)" (click)="editarRegistro(registro)">Editar</button></td></tr> }</tbody></table></div>
+      }
       <h3>Espaço</h3>
       <div class="seg" role="group" aria-label="Espaço">
         @for (espaco of espacos.ativos(); track espaco.id) {

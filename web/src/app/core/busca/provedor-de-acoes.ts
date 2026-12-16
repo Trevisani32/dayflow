@@ -8,6 +8,7 @@ import { PaineisDeEvento } from '../../features/calendario/paineis-de-evento';
 import { PaineisDeAviso } from '../../features/avisos/paineis-de-aviso';
 import { PaineisDeMeta } from '../../features/metas/paineis-de-meta';
 import { PaineisDeFinancas } from '../../features/financas/paineis-de-financas';
+import { PaineisDeTempo } from '../../features/tempo/paineis-de-tempo';
 import { ItemDaBusca, ProvedorDaBusca } from './busca';
 import { combina } from './provedor-de-telas';
 
@@ -21,6 +22,7 @@ export class ProvedorDeAcoes implements ProvedorDaBusca {
   private readonly paineisDeAviso = inject(PaineisDeAviso);
   private readonly paineisDeMeta = inject(PaineisDeMeta);
   private readonly paineisDeFinancas = inject(PaineisDeFinancas);
+  private readonly paineisDeTempo = inject(PaineisDeTempo);
 
   itens(termo: string): Observable<readonly ItemDaBusca[]> {
     const escuro = document.documentElement.dataset['esc'] === 'dark';
@@ -72,6 +74,12 @@ export class ProvedorDeAcoes implements ProvedorDaBusca {
         icone: 'add',
         palavras: ['criar', 'objetivo', 'sonho'],
         executar: () => this.paineisDeMeta.abrirNova(),
+      },
+      {
+        id: 'acao:tempo', grupo: 'acoes', titulo: 'Registrar tempo', icone: 'cron', palavras: ['horas', 'tempo', 'registrar'], executar: () => this.paineisDeTempo.abrirRegistro(),
+      },
+      {
+        id: 'acao:cronometro', grupo: 'acoes', titulo: 'Iniciar o cronômetro', icone: 'cron', palavras: ['cronômetro', 'cronometrar', 'tempo', 'ligar'], executar: () => void this.paineisDeTempo.iniciarCronometro(),
       },
       {
         id: 'acao:categorias',

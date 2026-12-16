@@ -22,6 +22,8 @@ import { PaineisDeEvento } from '../calendario/paineis-de-evento';
 import { PaineisDeAviso } from '../avisos/paineis-de-aviso';
 import { PaineisDeMeta } from '../metas/paineis-de-meta';
 import { PaineisDeFinancas } from '../financas/paineis-de-financas';
+import { ConcluidasService } from '../../core/desempenho/concluidas.service';
+import type { AtividadeConcluida } from '../../core/desempenho/desempenho';
 import { Hoje } from './hoje';
 
 function atividade(parcial: Partial<Atividade> = {}): Atividade {
@@ -64,10 +66,12 @@ function avisoDoMural(parcial: Partial<Aviso> = {}): Aviso {
 function meta(parcial: Partial<Meta> = {}): Meta { return { id: 1, espacoId: 1, sonhoId: null, titulo: 'Ler', prazo: null, medida: 'ETAPAS', situacao: 'ATIVA', unidade: null, alvo: null, valorAtual: null, etapas: [{ id: 1, texto: 'A', feito: false }, { id: 2, texto: 'B', feito: false }, { id: 3, texto: 'C', feito: true }], criadoEm: '', atualizadoEm: '', ...parcial }; }
 
 describe('Hoje', () => {
+  const concluida = (id: number, concluidaEm: string): AtividadeConcluida => ({ id, espacoId: 1, titulo: `Feita ${id}`, prazo: null, etiquetas: [], iniciadaEm: null, concluidaEm, criadoEm: '2026-11-01T12:00:00Z' });
   function criar(
     lista: readonly Atividade[] = [],
     instante = new Date('2026-12-10T15:00:00Z'),
     avisosIniciais: readonly Aviso[] = [],
+    concluidasIniciais: readonly AtividadeConcluida[] = [],
   ): {
     fixture: ComponentFixture<Hoje>;
     mover: ReturnType<typeof vi.fn>;
@@ -91,6 +95,8 @@ describe('Hoje', () => {
     carregarMetas: ReturnType<typeof vi.fn>;
     paineisDeMeta: { abrir: ReturnType<typeof vi.fn> };
     idsSelecionados: WritableSignal<readonly number[] | null>;
+    atividades: WritableSignal<readonly Atividade[]>;
+    carregarConcluidas: ReturnType<typeof vi.fn>;
     financas: {
       contasDaJanela: WritableSignal<readonly unknown[]>;
       movimentoDoMesAtual: WritableSignal<{ mes: string; receitas: number; despesas: number }>;
@@ -126,6 +132,7 @@ describe('Hoje', () => {
     const carregarMetas = vi.fn(() => Promise.resolve());
     const paineisDeAviso = { abrir: vi.fn() };
     const paineisDeMeta = { abrir: vi.fn() };
+    const carregarConcluidas = vi.fn<() => Promise<readonly AtividadeConcluida[]>>().mockResolvedValue(concluidasIniciais);
     const idsSelecionados = signal<readonly number[] | null>([1]);
     const financas = {
       contasDaJanela: signal<readonly unknown[]>([]),
@@ -172,6 +179,7 @@ describe('Hoje', () => {
         },
         { provide: AvisosService, useValue: { avisos, estado: estadoAvisos, idsCarregados: idsAvisos, carregar: carregarAvisos, fixar: fixarAviso } },
         { provide: MetasService, useValue: { metas, estado: estadoMetas, idsCarregados: idsMetas, carregar: carregarMetas } },
+        { provide: ConcluidasService, useValue: { doPeriodo: carregarConcluidas } },
         { provide: Relogio, useValue: { agora } },
         { provide: PaineisDeAtividade, useValue: { abrirNova: nova, abrir: vi.fn() } },
         { provide: PaineisDeEvento, useValue: { abrir: vi.fn() } },
@@ -186,7 +194,7 @@ describe('Hoje', () => {
     });
     const fixture = TestBed.createComponent(Hoje);
     fixture.detectChanges();
-    return { fixture, mover, nova, agora, ocorrencias, janela, estadoEventos, carregarEventos, confete, aviso, avisos, estadoAvisos, idsAvisos, carregarAvisos, fixarAviso, paineisDeAviso, metas, estadoMetas, idsMetas, carregarMetas, paineisDeMeta, idsSelecionados, financas };
+    return { fixture, mover, nova, agora, ocorrencias, janela, estadoEventos, carregarEventos, confete, aviso, avisos, estadoAvisos, idsAvisos, carregarAvisos, fixarAviso, paineisDeAviso, metas, estadoMetas, idsMetas, carregarMetas, paineisDeMeta, idsSelecionados, atividades, carregarConcluidas, financas };
   }
 
   it.each([
@@ -478,8 +486,77 @@ describe('Hoje', () => {
   });
   it('mantém o bloco de avisos b-6 com link para todos', () => {
     const { fixture } = criar();
-    const bloco = fixture.nativeElement.querySelector('.bento .bloco.b-6');
+    const blocos = Array.from(fixture.nativeElement.querySelectorAll('.bento .bloco.b-3') as NodeListOf<Element>);
+    const bloco = blocos.find((item) => item.textContent?.includes('Avisos fixados'));
     expect(bloco?.querySelector('a')?.getAttribute('href')).toBe('/avisos');
   });
   it('abre o painel da meta pelo id da própria meta', () => { const { fixture, metas, paineisDeMeta } = criar(); metas.set([meta({ id: 7, espacoId: 1 })]); fixture.detectChanges(); (fixture.nativeElement.querySelector('.meta-an') as HTMLButtonElement).click(); expect(paineisDeMeta.abrir).toHaveBeenCalledWith(7); });
+
+  it('mostra seis colunas de Concluidas por semana', () => {
+    const { fixture } = criar();
+    expect(fixture.nativeElement.querySelectorAll('.colunas > div')).toHaveLength(6);
+  });
+
+  it('conta a conclusao de 02:30Z no dia de Sao Paulo', async () => {
+    const { fixture } = criar([], new Date('2026-12-10T15:00:00Z'), [], [concluida(1, '2026-12-10T02:30:00Z')]);
+    await Promise.resolve(); fixture.detectChanges();
+
+    expect(fixture.nativeElement.querySelector('.colunas > div:last-child b')?.textContent).toBe('1');
+  });
+
+  it('rotula a semana atual como Esta e as anteriores em dd/mm', () => {
+    const { fixture } = criar();
+    const rotulos = [...fixture.nativeElement.querySelectorAll('.colunas > div span')].map((item: Element) => item.textContent?.trim());
+
+    expect(rotulos).toHaveLength(6);
+    expect(rotulos.at(-1)).toBe('Esta');
+    expect(rotulos[0]).toMatch(/^\d{2}\/\d{2}$/);
+  });
+
+  it('usa altura minima quatro e mantem a proporcao das semanas', async () => {
+    const { fixture } = criar([], new Date('2026-12-10T15:00:00Z'), [], [
+      concluida(1, '2026-11-05T15:00:00Z'), concluida(2, '2026-12-09T15:00:00Z'), concluida(3, '2026-12-09T16:00:00Z'), concluida(4, '2026-12-09T17:00:00Z'),
+    ]);
+    await Promise.resolve(); fixture.detectChanges();
+    const alturas = [...fixture.nativeElement.querySelectorAll('.colunas > div i')].map((item: HTMLElement) => item.style.height);
+
+    expect(alturas).toContain('4px');
+    expect(alturas.at(-1)).toBe('100px');
+    expect(alturas).toContain('33.33333333333333px');
+  });
+
+  it('recarrega as concluidas ao mudar a selecao, com os parametros da nova selecao', () => {
+    const { idsSelecionados, carregarConcluidas } = criar();
+    idsSelecionados.set([2]); TestBed.tick();
+
+    expect(carregarConcluidas).toHaveBeenLastCalledWith([2], '2026-10-30', '2026-12-10');
+  });
+
+  it('mantém as concluídas da segunda seleção quando a primeira responde por último', async () => {
+    const { fixture, idsSelecionados, carregarConcluidas } = criar();
+    let resolverDaPrimeira!: (valor: readonly AtividadeConcluida[]) => void;
+    let resolverDaSegunda!: (valor: readonly AtividadeConcluida[]) => void;
+    carregarConcluidas.mockReset()
+      .mockImplementationOnce(() => new Promise((resolve) => { resolverDaPrimeira = resolve; }))
+      .mockImplementationOnce(() => new Promise((resolve) => { resolverDaSegunda = resolve; }));
+
+    idsSelecionados.set([2]); TestBed.tick();
+    idsSelecionados.set([3]); TestBed.tick();
+    resolverDaSegunda([]);
+    await Promise.resolve();
+    resolverDaPrimeira([concluida(1, '2026-12-10T15:00:00Z')]);
+    await Promise.resolve(); fixture.detectChanges();
+
+    expect(fixture.componentInstance.concluidasPorSemana().at(-1)?.total).toBe(0);
+  });
+
+  it('deixa Avisos fixados em b-3 e recarrega quando muda a assinatura das feitas', () => {
+    const { fixture, atividades, carregarConcluidas } = criar();
+    const bloco = [...fixture.nativeElement.querySelectorAll('.bento .bloco')].find((item: Element) => item.textContent?.includes('Avisos fixados')) as HTMLElement;
+    const antes = carregarConcluidas.mock.calls.length;
+    atividades.set([atividade({ id: 9, coluna: 'FEITO', concluidaEm: '2026-12-10T15:00:00Z' })]); TestBed.tick();
+
+    expect(bloco.classList).toContain('b-3');
+    expect(carregarConcluidas.mock.calls.length).toBeGreaterThan(antes);
+  });
 });

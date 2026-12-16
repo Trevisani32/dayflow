@@ -4,6 +4,7 @@ import {
   computed,
   effect,
   inject,
+  signal,
   untracked,
 } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
@@ -50,6 +51,8 @@ import { textoDoResultado } from '../../core/financas/totais';
 import { textoDaQuantia } from '../../core/metas/quantias';
 import { ContaLinha } from '../financas/conta-linha/conta-linha';
 import { PaineisDeFinancas } from '../financas/paineis-de-financas';
+import { ConcluidasService } from '../../core/desempenho/concluidas.service';
+import { semanasDoHoje } from '../../core/desempenho/janelas';
 
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -70,6 +73,7 @@ export class Hoje {
   readonly paineisDeAviso = inject(PaineisDeAviso);
   readonly paineisDeMeta = inject(PaineisDeMeta);
   readonly paineisDeFinancas = inject(PaineisDeFinancas);
+  private readonly concluidas = inject(ConcluidasService);
   private readonly confete = inject(Confete);
   private readonly aviso = inject(AvisoRapido);
   readonly selecao = inject(SelecaoDeEspaco);
@@ -181,11 +185,28 @@ export class Hoje {
   readonly contasAVencer = computed(() =>
     calcularContasAVencer(this.financas.contasDaJanela(), this.hoje()),
   );
+  private readonly concluidasInternas = signal<readonly import('../../core/desempenho/desempenho').AtividadeConcluida[]>([]);
+  private pedidoDasConcluidas = 0;
+  readonly concluidasPorSemana = computed(() => {
+    const semanas = semanasDoHoje(this.hoje());
+    const totais = semanas.map((semana) => this.concluidasInternas().filter((atividade) => {
+      const data = dataCivil(new Date(atividade.concluidaEm));
+      return data >= semana.inicio && data <= semana.fim;
+    }).length);
+    const maximo = Math.max(...totais, 1);
+    return semanas.map((semana, indice) => ({ ...semana, total: totais[indice]!, altura: Math.max(4, totais[indice]! / maximo * 100) }));
+  });
 
   constructor() {
     effect(() => {
       const ids = this.selecao.idsSelecionados();
       if (ids?.length) untracked(() => void this.atividades.carregar(ids));
+    });
+    effect(() => {
+      const ids = this.selecao.idsSelecionados();
+      const hoje = this.hoje();
+      this.atividades.atividades().filter((atividade) => atividade.coluna === 'FEITO').map((atividade) => atividade.id).join(',');
+      if (ids?.length) untracked(() => void this.carregarConcluidas(ids, hoje));
     });
     effect(() => {
       const hoje = this.hoje();
@@ -260,5 +281,13 @@ export class Hoje {
     if (destino === 'FEITO') this.confete.soltar(evento.currentTarget as Element);
     const resposta = await this.atividades.mover(atividade.id, destino, null);
     if (resposta && destino === 'FEITO') this.aviso.mostrar('Atividade concluída.');
+  }
+
+  private async carregarConcluidas(ids: readonly number[], hoje: string): Promise<void> {
+    const pedido = ++this.pedidoDasConcluidas;
+    try {
+      const dados = await this.concluidas.doPeriodo(ids, somarDias(hoje, -41), hoje);
+      if (pedido === this.pedidoDasConcluidas) this.concluidasInternas.set(dados);
+    } catch { if (pedido === this.pedidoDasConcluidas) this.concluidasInternas.set([]); }
   }
 }
