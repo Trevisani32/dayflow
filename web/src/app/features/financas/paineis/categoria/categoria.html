@@ -1,0 +1,95 @@
+<section class="painel">
+  <header>
+    <h2 id="titulo-painel" tabindex="-1">
+      {{
+        categoria()?.arquivada
+          ? 'Categoria arquivada'
+          : categoria()
+            ? 'Editar categoria'
+            : 'Nova categoria'
+      }}
+    </h2>
+    <button type="button" class="fechar" aria-label="Fechar" (click)="fechar()">
+      <app-icone nome="fechar" />
+    </button>
+  </header>
+  @if (categoria(); as categoria) {
+    <p class="sub">
+      {{ categoria.nome }} &eacute; uma {{ categoria.maeId ? 'subcategoria' : 'categoria' }} de
+      {{ categoria.tipo === 'DESPESA' ? 'despesa' : 'receita' }}, {{ textoDoUso() }}.
+    </p>
+  }
+  @if (!categoria()?.arquivada) {
+    <form class="f" [formGroup]="formulario" (ngSubmit)="salvar()">
+      <div class="campo">
+        <label for="categoria-nome">Nome</label
+        ><input
+          id="categoria-nome"
+          maxlength="60"
+          formControlName="nome"
+          [attr.aria-invalid]="erroNome() ? 'true' : null"
+        />
+        @if (erroNome(); as mensagem) {
+          <p class="erro">{{ mensagem }}</p>
+        }
+      </div>
+      @if (categoria()) {
+        <p class="sub">
+          Renomear muda o nome em todos os lan&#231;amentos e contas que usam a categoria.
+        </p>
+      }
+      @if (!categoria()) {
+        <div class="campo">
+          <label for="categoria-mae">Dentro de (opcional)</label
+          ><select id="categoria-mae" formControlName="maeId" (change)="aoTrocarMae()">
+            <option [ngValue]="null">Nenhuma, categoria principal</option>
+            @for (mae of maes(); track mae.id) {
+              <option [ngValue]="mae.id">{{ mae.nome }}</option>
+            }
+          </select>
+        </div>
+        <fieldset class="campo">
+          <legend>Tipo</legend>
+          <div class="opcoes-t">
+            <label class="chk"
+              ><input type="radio" value="DESPESA" formControlName="tipo" />Despesa</label
+            ><label class="chk"
+              ><input type="radio" value="RECEITA" formControlName="tipo" />Receita</label
+            >
+          </div>
+        </fieldset>
+        <p class="sub">O tipo não muda depois de criada.</p>
+      }
+      <button type="submit" class="btn" [disabled]="enviando()">
+        {{ categoria() ? 'Salvar' : 'Criar categoria' }}
+      </button>
+    </form>
+  }
+  @if (categoria(); as categoria) {
+    @if (categoria.arquivada) {
+      <h3>Voltar a usar</h3>
+      <p><button type="button" class="btn sec" (click)="reativar()">Reativar</button></p>
+    } @else {
+      <h3>Tirar de uso</h3>
+      <p class="sub">
+        Arquivada, ela some das op&#231;&#245;es de categoria, mas os lan&#231;amentos antigos
+        continuam com ela.
+      </p>
+      <p><button type="button" class="btn sec" (click)="arquivar()">Arquivar</button></p>
+    }
+    @if (categoria.uso.emUso) {
+      <p class="sub">
+        Para excluir, a categoria não pode ter lançamentos, contas fixas nem orçamento.
+      </p>
+    } @else {
+      <p>
+        <button type="button" class="btn sec perigo" (click)="excluir()">
+          <app-icone nome="lixo" />Excluir categoria
+        </button>
+      </p>
+    }
+  }
+  @if (erro(); as mensagem) {
+    <app-alerta [mensagem]="mensagem" />
+  }
+</section>

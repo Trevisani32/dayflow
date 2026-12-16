@@ -1,0 +1,34 @@
+<div class="linha e-pessoal" [style.--c]="corDoEspaco()">
+  <div class="txt">
+    <button
+      type="button"
+      class="lk nome-c"
+      [attr.aria-label]="'Editar ' + ocorrencia().conta.descricao"
+      (click)="editar()"
+    >
+      <b>{{ ocorrencia().conta.descricao }}</b><app-icone nome="editar" /></button
+    ><span class="meta">
+      @if (mostrarEspaco()) {
+        <span class="chip"><i></i>{{ nomeDoEspaco() }}</span>
+      }
+      <span [class.atraso]="atrasada()">{{ ocorrencia().pagamento ? 'Paga' : vencimento() }}</span>
+      <span>todo dia {{ ocorrencia().conta.diaVencimento }}@if (ocorrencia().conta.ultimoMes) {, até {{ textoDoFim(ocorrencia().conta.ultimoMes!) }}}</span>
+      @if (ocorrencia().conta.valorVaria && !ocorrencia().pagamento) {
+        <span>valor varia</span>
+      }
+    </span>
+  </div>
+  <b class="val">
+    @if (ocorrencia().conta.valorVaria && !ocorrencia().pagamento) {
+      ≈
+    }
+    {{ textoDaQuantia('R$', valor()) }}</b
+  >
+  @if (ocorrencia().pagamento) {
+    <span class="ok-t"><app-icone nome="check" />Paga</span>
+  } @else {
+    <button type="button" class="btn min sec" [disabled]="enviando()" (click)="pagar()">
+      Paguei
+    </button>
+  }
+</div>

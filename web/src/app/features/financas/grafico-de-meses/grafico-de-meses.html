@@ -1,0 +1,120 @@
+<section class="bloco">
+  <h2>
+    Receitas e despesas
+    <small
+      >12 meses
+      <button
+        type="button"
+        class="lk-t"
+        [attr.aria-pressed]="tabela()"
+        (click)="alternarTabela()"
+      >
+        {{ tabela() ? 'Ver gráfico' : 'Ver tabela' }}
+      </button></small
+    >
+  </h2>
+  <div class="legenda">
+    <span><i class="rec"></i>Receitas</span><span><i></i>Despesas</span>
+  </div>
+  @if (tabela()) {
+    <div class="scroll">
+      <table class="t-des">
+        <thead>
+          <tr>
+            <th>Mês</th>
+            <th class="v">Receitas</th>
+            <th class="v">Despesas</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (item of movimento(); track item.mes) {
+            <tr>
+              <td>{{ mesCurtoMinusculo(item.mes) }}/{{ item.mes.slice(0, 4) }}</td>
+              <td class="v">{{ textoDaQuantia('R$', item.receitas) }}</td>
+              <td class="v">{{ textoDaQuantia('R$', item.despesas) }}</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  } @else {
+    <div
+      #fig
+      class="fig"
+      role="group"
+      aria-label="Receitas e despesas nos últimos 12 meses. Use as setas para passar pelos meses."
+    >
+      @if (geometria(); as g) {
+        <svg [attr.viewBox]="'0 0 ' + largura() + ' 240'">
+          @for (linha of g.linhas; track linha.y) {
+            <line
+              class="grid"
+              x1="42"
+              [attr.x2]="largura() - 6"
+              [attr.y1]="linha.y"
+              [attr.y2]="linha.y"
+            />
+            <text [attr.x]="g.margemEsquerda - 6" [attr.y]="linha.y + 4" text-anchor="end">
+              {{ linha.texto }}
+            </text>
+          }
+          @for (barra of g.barras; track barra.mes) {
+            <rect
+              class="rec"
+              [attr.x]="barra.rec.x"
+              [attr.y]="barra.rec.y"
+              [attr.width]="barra.rec.h ? barra.largura : 0"
+              [attr.height]="barra.rec.h"
+              rx="2"
+            />
+            <rect
+              class="des"
+              [attr.x]="barra.des.x"
+              [attr.y]="barra.des.y"
+              [attr.width]="barra.des.h ? barra.largura : 0"
+              [attr.height]="barra.des.h"
+              rx="2"
+            />
+            @if (barra.mostrarRotulo) {
+              <text [attr.x]="barra.cx" [attr.y]="g.altura - 6" text-anchor="middle">
+                {{ barra.rotulo }}
+              </text>
+            }
+          }
+          @for (barra of g.barras; track barra.mes; let i = $index) {
+            <rect
+              class="hit"
+              [id]="'mes-hit-' + i"
+              [attr.x]="barra.cx - 18"
+              y="10"
+              width="36"
+              height="206"
+              [attr.tabindex]="ativo() === i ? 0 : -1"
+              role="img"
+              [attr.aria-label]="rotulo(movimento()[i]!)"
+              (pointerenter)="selecionar(i)"
+              (pointerleave)="esconder()"
+              (focus)="selecionar(i)"
+              (blur)="esconder()"
+              (keydown)="teclas($event, i)"
+            />
+          }
+        </svg>
+      }
+      @if (dica() !== null) {
+        @let item = movimento()[dica()!]!;
+        <div
+          class="dica on"
+          [style.top.px]="posicaoDaDica().top"
+          [style.left.px]="posicaoDaDica().left"
+        >
+          <div class="dt">{{ nomeDoMes(item.mes) }}</div>
+          <div class="dl">
+            <i class="rec"></i><span>Receitas</span><b>{{ textoDaQuantia('R$', item.receitas) }}</b
+            ><i></i><span>Despesas</span><b>{{ textoDaQuantia('R$', item.despesas) }}</b>
+          </div>
+        </div>
+      }
+    </div>
+  }
+</section>

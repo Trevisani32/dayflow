@@ -1,0 +1,131 @@
+<section class="painel">
+  <header>
+    <h2 id="titulo-painel" tabindex="-1">
+      {{ conta() ? 'Editar conta fixa' : 'Nova conta fixa' }}
+    </h2>
+    <button type="button" class="fechar" aria-label="Fechar" (click)="fechar()">
+      <app-icone nome="fechar" />
+    </button>
+  </header>
+  <form class="f" [formGroup]="formulario" (ngSubmit)="salvar()">
+    <div class="campo">
+      <label for="conta-descricao">Descrição</label
+      ><input
+        id="conta-descricao"
+        maxlength="60"
+        placeholder="Aluguel, luz, academia…"
+        formControlName="descricao"
+        [attr.aria-invalid]="erroDo('descricao') ? 'true' : null"
+      />
+      @if (erroDo('descricao'); as mensagem) {
+        <p class="erro">{{ mensagem }}</p>
+      }
+    </div>
+    <div class="dupla">
+      <div class="campo">
+        <label for="conta-valor">Valor (R$)</label
+        ><input
+          id="conta-valor"
+          inputmode="decimal"
+          placeholder="120,50"
+          formControlName="valor"
+          [attr.aria-invalid]="erroDo('valor') ? 'true' : null"
+        />
+        @if (erroDo('valor'); as mensagem) {
+          <p class="erro">{{ mensagem }}</p>
+        }
+      </div>
+      <div class="campo">
+        <label for="conta-dia">Vence todo dia</label
+        ><input
+          id="conta-dia"
+          type="number"
+          min="1"
+          max="31"
+          inputmode="numeric"
+          placeholder="10"
+          formControlName="diaVencimento"
+          [attr.aria-invalid]="erroDo('diaVencimento') ? 'true' : null"
+        />
+        @if (erroDo('diaVencimento'); as mensagem) {
+          <p class="erro">{{ mensagem }}</p>
+        }
+      </div>
+    </div>
+    <label class="chk"
+      ><input type="checkbox" formControlName="valorVaria" />O valor muda todo mês (luz,
+      água)</label
+    >
+    <div class="dupla">
+      <div class="campo">
+        <label for="conta-categoria">Categoria</label
+        ><select
+          id="conta-categoria"
+          formControlName="categoriaId"
+          [attr.aria-invalid]="erroDo('categoriaId') ? 'true' : null"
+        >
+          @for (opcao of opcoes(); track opcao.id) {
+            <option [ngValue]="opcao.id">{{ opcao.rotulo }}</option>
+          }
+          <option value="nova">+ Nova categoria…</option>
+        </select>
+      </div>
+      <div class="campo">
+        <label for="conta-ate">Até (opcional)</label
+        ><input
+          id="conta-ate"
+          type="month"
+          [min]="hoje()"
+          formControlName="ultimoMes"
+          [attr.aria-invalid]="erroDo('ultimoMes') ? 'true' : null"
+        />
+        @if (erroDo('ultimoMes'); as mensagem) {
+          <p class="erro">{{ mensagem }}</p>
+        }
+      </div>
+    </div>
+    @if (formulario.controls.categoriaId.value === 'nova') {
+      <div class="campo nova-cat">
+        <label for="conta-nova-categoria">Nome da nova categoria</label
+        ><input
+          id="conta-nova-categoria"
+          maxlength="60"
+          autocomplete="off"
+          formControlName="novaCategoria"
+          [attr.aria-invalid]="erroDo('novaCategoria') ? 'true' : null"
+        />
+      </div>
+    }
+    @if (!conta()) {
+      <fieldset class="campo">
+        <legend>Primeiro vencimento</legend>
+        <div class="opcoes-t">
+          <label class="chk"
+            ><input type="radio" value="ESTE_MES" formControlName="inicio" />Este mês</label
+          ><label class="chk"
+            ><input type="radio" value="PROXIMO_MES" formControlName="inicio" />Próximo mês</label
+          >
+        </div>
+      </fieldset>
+    }
+    <p class="sub">
+      A conta aparece no calendário e no Hoje perto do vencimento; em meses mais curtos, vence no
+      último dia. Com valor que muda, você informa quanto veio ao marcar como paga.
+    </p>
+    @if (erro(); as mensagem) {
+      <app-alerta [mensagem]="mensagem" />
+    }
+    <button type="submit" class="btn" [disabled]="enviando()">
+      {{ conta() ? 'Salvar' : 'Criar conta fixa' }}
+    </button>
+  </form>
+  @if (conta()) {
+    <h3>Parar de repetir</h3>
+    <p class="sub">Os pagamentos já registrados continuam nos lançamentos.</p>
+    <p>
+      <button type="button" class="btn sec perigo" (click)="excluir()">
+        <app-icone nome="lixo" />Excluir conta fixa
+      </button>
+    </p>
+  }
+</section>
