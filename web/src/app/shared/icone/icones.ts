@@ -32,6 +32,8 @@ export type NomeIcone =
   | 'listas'
   | 'metas'
   | 'financas'
+  | 'cron'
+  | 'grafico'
   | 'mais';
 
 // Traços copiados do protótipo aprovado (objeto IC e botão de recolher); os de mostrar e
@@ -74,5 +76,7 @@ export const IC: Readonly<Record<NomeIcone, string>> = {
   listas: 'M4 6l2 2 3-3M12 7h8M4 12l2 2 3-3M12 13h8M4 18l2 2 3-3M12 19h8',
   metas: 'M12 3a9 9 0 1 0 0 18 9 9 0 1 0 0-18M12 7a5 5 0 1 0 0 10 5 5 0 1 0 0-10M12 11a1 1 0 1 0 0 2 1 1 0 1 0 0-2',
   financas: 'M3 7h15a3 3 0 0 1 3 3v7a3 3 0 0 1-3 3H3zM3 7l11-4v4M16 13.5h2',
+  cron: 'M10 2h4M12 6a8 8 0 1 0 .1 0M12 10v4l2.5 1.5',
+  grafico: 'M4 20h16M7 16v-5M12 16V6M17 16v-8',
   mais: 'M5 12h.01M12 12h.01M19 12h.01',
 };

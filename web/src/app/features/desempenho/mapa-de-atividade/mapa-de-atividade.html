@@ -1,0 +1,11 @@
+<h2>Mapa de atividade <small>{{ pessoal() ? 'conclusões por dia' : 'horas por dia' }}</small></h2>
+<div class="mapa" [style.--cols]="colunas()" role="img" [attr.aria-label]="'Mapa de atividade: ' + ativos() + ' de ' + dias().length + ' dias com ' + (pessoal() ? 'alguma atividade concluída' : 'horas registradas')">
+  @for (linha of linhas(); track linha) {
+    <span class="mp-d">{{ rotuloDaLinha($index) }}</span>
+    @for (celula of linha; track celula.data) {
+      <i [class.mp]="!celula.fora" [class.mp-v]="celula.fora" [class.n0]="!celula.fora && celula.nivel === 0" [class.n1]="!celula.fora && celula.nivel === 1" [class.n2]="!celula.fora && celula.nivel === 2" [class.n3]="!celula.fora && celula.nivel === 3" [class.n4]="!celula.fora && celula.nivel === 4" [class.sel]="janela() !== null && celula.data >= janela()!.inicio && celula.data <= janela()!.fim" [class.hoje]="celula.data === hoje()" [attr.title]="texto(celula)" (pointerenter)="dica.set($index)" (pointerleave)="dica.set(null)"></i>
+    }
+  }
+</div>
+<div class="mp-leg"><span>Menos</span><i class="mp n0"></i><i class="mp n1"></i><i class="mp n2"></i><i class="mp n3"></i><i class="mp n4"></i><span>Mais</span></div>
+<p class="sub">{{ ativos() }} de {{ dias().length }} dias com {{ pessoal() ? 'alguma atividade concluída' : 'horas registradas' }}. Passe o mouse num quadrado para ver o dia.</p>

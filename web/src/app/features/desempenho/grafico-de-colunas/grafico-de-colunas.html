@@ -1,0 +1,23 @@
+<h2>{{ titulo() }} <small><button type="button" class="lk-t" [attr.aria-pressed]="emTabela()" (click)="alternar()">{{ emTabela() ? 'Ver gráfico' : 'Ver tabela' }}</button></small></h2>
+@if (series().length > 1) { <p class="leg">@for (serie of series(); track serie.nome) { <span><i [style.background]="serie.cor"></i>{{ serie.nome }}</span> }</p> }
+@if (!emTabela()) {
+  <div class="graf" role="group" [attr.aria-label]="titulo() + '. Use as setas para passar pelas colunas' + (selecionavel() ? ' e Enter para escolher uma semana.' : '.')">
+    <svg [attr.viewBox]="desenho().viewBox" role="img" [attr.aria-label]="titulo()">
+      @for (valor of desenho().grade; track valor) { @if (valor > 0) { <line class="grid" x1="32" [attr.y1]="yDaGrade(valor)" [attr.x2]="desenho().largura - 6" [attr.y2]="yDaGrade(valor)"></line> } <text class="eixo" x="24" [attr.y]="yDaGrade(valor) + 4" text-anchor="end">{{ textoDoEixo(valor) }}</text> }
+      <line class="base" x1="32" [attr.x2]="desenho().largura - 6" [attr.y1]="desenho().base" [attr.y2]="desenho().base"></line>
+      @for (barra of desenho().barras; track barra.indice) {
+        <g class="col" [class.sel]="selecionada() === indiceReal(barra.indice)" [class.apagada]="selecionada() !== null && selecionada() !== indiceReal(barra.indice)">
+          <rect class="banda" [attr.x]="barra.bandaX" y="14" [attr.width]="barra.bandaLargura" height="180" rx="6"></rect>
+          @for (segmento of barra.segmentos; track segmento) { @if (segmento.arredondado) { <path class="sg" [attr.d]="segmento.caminho" [style.fill]="segmento.cor"></path> } @else { <rect class="sg" [attr.x]="barra.x" [attr.y]="segmento.y + 2" [attr.width]="barra.largura" [attr.height]="segmento.altura - 2" [style.fill]="segmento.cor"></rect> } }
+          @if (barra.rotulo) { <text class="tv" [attr.x]="barra.x + barra.largura / 2" [attr.y]="yDaGrade(barra.total) - 7" text-anchor="middle">{{ formatar()(barra.total) }}</text> }
+          @if (barra.xRotulo) { <text class="eixo" [class.atual]="barra.atual" [attr.x]="barra.x + barra.largura / 2" y="214" text-anchor="middle">{{ colunas()[barra.indice]?.curto }}</text> }
+          <rect class="hit" [class.clic]="selecionavel()" [attr.x]="barra.hitX" y="0" [attr.width]="barra.hitLargura" height="220" [attr.tabindex]="tabIndex(barra.indice)" [attr.role]="selecionavel() ? 'button' : 'img'" [attr.aria-pressed]="selecionavel() ? selecionada() === indiceReal(barra.indice) : null" [attr.aria-label]="rotuloDaColuna(barra.indice)" [attr.data-indice]="barra.indice" (keydown)="navegar($event, barra.indice, $any($event.target))" (focus)="mostrarDica(barra.indice)" (blur)="esconderDica()" (pointerenter)="mostrarDica(barra.indice)" (pointerleave)="esconderDica()" (click)="escolherIndice(barra.indice, $any($event.target))"></rect>
+        </g>
+      }
+    </svg>
+    @if (dicaAtual(); as dica) { <div class="dica"><b>{{ formatarColuna()(dica.indice) }}</b>@for (serie of series(); track serie.nome) { <span class="dl"><i [style.background]="serie.cor"></i>{{ serie.nome }}: {{ formatar()(serie.valores[dica.indice]) }}</span> }@if (series().length > 1) { <span>Total: {{ formatar()(total(dica.indice)) }}</span> }</div> }
+  </div>
+} @else {
+  <div class="scroll"><table class="t-des"><thead><tr><th>{{ rotuloDaTabela() }}</th>@for (serie of series(); track serie.nome) { <th class="v">{{ serie.nome }}</th> }@if (series().length > 1) { <th class="v">Total</th> }</tr></thead><tbody>@for (coluna of colunas(); track coluna; let indice = $index) { <tr><td>{{ coluna.longo }}</td>@for (serie of series(); track serie.nome) { <td class="v">{{ formatar()(serie.valores[indice]) }}</td> }@if (series().length > 1) { <td class="v"><b>{{ formatar()(total(indice)) }}</b></td> }</tr> }</tbody></table></div>
+}
+<ng-content />

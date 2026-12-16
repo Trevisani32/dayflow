@@ -1,0 +1,1 @@
+@if (cronometro.cronometro(); as c) { <div class="cron" role="group" aria-label="Cronômetro" [style.--c]="cor(c.espacoId)"><i class="pulso" aria-hidden="true"></i><b>{{ texto() }}</b><span>{{ c.atividadeTitulo ?? nomeDoEspaco(c.espacoId) }}</span><button type="button" [disabled]="cronometro.ocupado()" (click)="cronometro.parar()">Parar</button></div> }

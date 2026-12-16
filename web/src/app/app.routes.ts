@@ -55,6 +55,12 @@ export const routes: Routes = [
         loadComponent: () => import('./features/metas/metas').then((modulo) => modulo.MetasTela),
       },
       {
+        path: 'desempenho',
+        title: 'Desempenho | DayFlow',
+        data: { titulo: 'Desempenho' },
+        loadComponent: () => import('./features/desempenho/desempenho').then((modulo) => modulo.DesempenhoTela),
+      },
+      {
         path: 'avisos',
         title: 'Avisos | DayFlow',
         data: { titulo: 'Avisos', seletorDeEspaco: true },
