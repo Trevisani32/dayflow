@@ -18,6 +18,9 @@
           @if (item.repeticao) {
             <span>{{ textoDaRepeticao(item.repeticao) }}</span>
           }
+          @if (item.tipo === 'conta') {
+            <span>{{ textoDaQuantia('R$', item.valor ?? 0) }}@if (item.paga) {, paga}</span>
+          }
         </span>
       </button>
     }

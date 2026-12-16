@@ -1,0 +1,44 @@
+:host:not(:first-of-type) .linha {
+  border-top: 1px solid var(--line);
+}
+.linha .val {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.ok-t {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--ok);
+  font-weight: 700;
+  font-size: 14px;
+  white-space: nowrap;
+}
+.ok-t ::ng-deep .ic {
+  width: 16px;
+  height: 16px;
+  stroke-width: 2.6;
+}
+.nome-c {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  cursor: pointer;
+  justify-self: start;
+}
+.nome-c ::ng-deep .ic {
+  width: 14px;
+  height: 14px;
+  opacity: 0;
+  color: var(--muted);
+  transition: opacity 0.2s;
+}
+:host .linha:hover .nome-c ::ng-deep .ic,
+.nome-c:focus-visible ::ng-deep .ic {
+  opacity: 1;
+}
+@media (hover: none) {
+  .nome-c ::ng-deep .ic {
+    opacity: 0.7;
+  }
+}

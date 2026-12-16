@@ -28,6 +28,8 @@ import {
 } from '../../core/calendario/datas-do-calendario';
 import { EventosService, chaveDaJanela, chaveDosIds } from '../../core/calendario/eventos.service';
 import { MetasService } from '../../core/metas/metas.service';
+import { ocorrenciasDoPeriodo } from '../../core/financas/contas';
+import { FinancasService } from '../../core/financas/financas.service';
 import { GrupoDaAgenda, ItemDoCalendario, itensDoPeriodo, rotuloDoItem } from '../../core/calendario/itens-do-calendario';
 import { SelecaoDeEspaco } from '../../core/espacos/selecao-de-espaco';
 import { EspacosService } from '../../core/espacos/espacos.service';
@@ -38,6 +40,7 @@ import { Icone } from '../../shared/icone/icone';
 import { PaineisDeAtividade } from '../atividades/paineis-de-atividade';
 import { PaineisDeEvento } from './paineis-de-evento';
 import { PaineisDeMeta } from '../metas/paineis-de-meta';
+import { PaineisDeFinancas } from '../financas/paineis-de-financas';
 
 type Vista = 'mes' | 'semana' | 'agenda';
 
@@ -60,12 +63,14 @@ export class CalendarioTela {
   readonly eventos = inject(EventosService);
   readonly atividades = inject(AtividadesService);
   readonly metas = inject(MetasService);
+  readonly financas = inject(FinancasService);
   readonly selecao = inject(SelecaoDeEspaco);
   readonly espacos = inject(EspacosService);
   private readonly relogio = inject(Relogio);
   readonly paineisDeEvento = inject(PaineisDeEvento);
   readonly paineisDeAtividade = inject(PaineisDeAtividade);
   readonly paineisDeMeta = inject(PaineisDeMeta);
+  readonly paineisDeFinancas = inject(PaineisDeFinancas);
   private readonly rota = inject(ActivatedRoute);
   private readonly router = inject(Router);
   readonly vista = signal<Vista>('mes');
@@ -101,6 +106,15 @@ export class CalendarioTela {
       periodo.de,
       periodo.ate,
       this.metas.metas(),
+      ocorrenciasDoPeriodo(this.financas.contasDaJanela(), periodo.de, periodo.ate).map((ocorrencia) => ({
+        contaId: ocorrencia.conta.id,
+        mes: ocorrencia.mes,
+        espacoId: ocorrencia.conta.espacoId,
+        titulo: ocorrencia.conta.descricao,
+        data: ocorrencia.vencimento,
+        valor: ocorrencia.pagamento?.valor ?? ocorrencia.conta.valor,
+        paga: ocorrencia.pagamento !== null,
+      })),
     );
   });
   readonly pronto = computed(() => {
@@ -112,7 +126,10 @@ export class CalendarioTela {
       this.atividades.estado() === 'pronto' &&
       this.atividadesDosIds() === chaveDosIds(ids) &&
       this.metas.estado() === 'pronto' &&
-      this.metas.idsCarregados() === chaveDosIds(ids)
+      this.metas.idsCarregados() === chaveDosIds(ids) &&
+      (!this.financas.pessoalNaSelecao() ||
+        (this.financas.estadoDaJanela() === 'pronto' &&
+          this.financas.janelaDasContas() === `${mesDe(periodo.de)}|${mesDe(periodo.ate)}`))
     );
   });
   readonly noInicio = computed(() =>
@@ -162,6 +179,16 @@ export class CalendarioTela {
           }
         }),
       );
+    });
+    effect(() => {
+      const periodo = this.periodo();
+      if (this.financas.pessoalNaSelecao())
+        untracked(() =>
+          Promise.all([
+            this.financas.carregarCategorias(),
+            this.financas.carregarContas(mesDe(periodo.de), mesDe(periodo.ate)),
+          ]),
+        );
     });
     effect(() => {
       const ids = this.selecao.idsSelecionados();
@@ -237,6 +264,7 @@ export class CalendarioTela {
   abrirItem(item: ItemDoCalendario): void {
     if (item.tipo === 'evento') this.paineisDeEvento.abrir(item.id);
     else if (item.tipo === 'meta') this.paineisDeMeta.abrir(item.id);
+    else if (item.tipo === 'conta') this.paineisDeFinancas.abrirConta(item.id);
     else this.paineisDeAtividade.abrir(item.id);
   }
 

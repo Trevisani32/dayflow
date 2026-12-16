@@ -8,7 +8,7 @@ import {
 } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { EventosService, chaveDaJanela } from '../../core/calendario/eventos.service';
-import { diaDaSemanaCurto, diaPorExtenso, rotuloDoDia } from '../../core/calendario/datas-do-calendario';
+import { diaDaSemanaCurto, diaPorExtenso, mesDe, rotuloDoDia } from '../../core/calendario/datas-do-calendario';
 import { GrupoDaAgenda, ItemDoCalendario, itensDoPeriodo } from '../../core/calendario/itens-do-calendario';
 import { AuthService } from '../../core/auth/auth.service';
 import { sobreCor } from '../../core/aparencia/contraste';
@@ -43,10 +43,17 @@ import { PaineisDeEvento } from '../calendario/paineis-de-evento';
 import { PaineisDeAviso } from '../avisos/paineis-de-aviso';
 import { PaineisDeMeta } from '../metas/paineis-de-meta';
 import { Nota } from '../../shared/nota/nota';
+import { FinancasService } from '../../core/financas/financas.service';
+import { contasAVencer as calcularContasAVencer } from '../../core/financas/contas';
+import { mesCurto } from '../../core/financas/meses';
+import { textoDoResultado } from '../../core/financas/totais';
+import { textoDaQuantia } from '../../core/metas/quantias';
+import { ContaLinha } from '../financas/conta-linha/conta-linha';
+import { PaineisDeFinancas } from '../financas/paineis-de-financas';
 
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [Agenda, Alerta, Icone, Nota, RouterLink],
+  imports: [Agenda, Alerta, Icone, Nota, RouterLink, ContaLinha],
   templateUrl: './hoje.html',
   styleUrl: './hoje.scss',
 })
@@ -57,10 +64,12 @@ export class Hoje {
   readonly eventos = inject(EventosService);
   readonly avisos = inject(AvisosService);
   readonly metas = inject(MetasService);
+  readonly financas = inject(FinancasService);
   readonly paineis = inject(PaineisDeAtividade);
   readonly paineisDeEvento = inject(PaineisDeEvento);
   readonly paineisDeAviso = inject(PaineisDeAviso);
   readonly paineisDeMeta = inject(PaineisDeMeta);
+  readonly paineisDeFinancas = inject(PaineisDeFinancas);
   private readonly confete = inject(Confete);
   private readonly aviso = inject(AvisoRapido);
   readonly selecao = inject(SelecaoDeEspaco);
@@ -169,11 +178,23 @@ export class Hoje {
         : [];
     });
   });
+  readonly contasAVencer = computed(() =>
+    calcularContasAVencer(this.financas.contasDaJanela(), this.hoje()),
+  );
 
   constructor() {
     effect(() => {
       const ids = this.selecao.idsSelecionados();
       if (ids?.length) untracked(() => void this.atividades.carregar(ids));
+    });
+    effect(() => {
+      const hoje = this.hoje();
+      if (this.financas.pessoalNaSelecao())
+        untracked(() => {
+          void this.financas.carregarCategorias();
+          void this.financas.carregarContas(mesDe(somarDias(hoje, -3)), mesDe(somarDias(hoje, 7)));
+          void this.financas.carregarResumo(mesDe(hoje));
+        });
     });
     effect(() => {
       const ids = this.selecao.idsSelecionados();
@@ -220,6 +241,10 @@ export class Hoje {
   }
   percentualDaMeta = percentualDaMeta;
   progressoDaMeta = progressoDaMeta;
+  mesCurto = mesCurto;
+  mesDe = mesDe;
+  textoDoResultado = textoDoResultado;
+  textoDaQuantia = textoDaQuantia;
 
   abrirItem(item: ItemDoCalendario): void {
     if (item.tipo === 'evento') this.paineisDeEvento.abrir(item.id);

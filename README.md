@@ -16,11 +16,12 @@ Em construção.
 - Quadro de avisos com cores, validade e os fixados no Hoje
 - Checklists avulsas para reusar: compras, malas, documentos
 - Metas por etapas ou por número, com gráfico de evolução, agrupadas em sonhos
+- Finanças do Pessoal: categorias em dois níveis, lançamentos, contas fixas no calendário e no Hoje, orçamento e gráficos
 - Aparência de cada pessoa: tema claro, escuro ou automático, cores, fonte, cantos e imagem de fundo
 - Busca rápida (Ctrl+K)
 - PWA instalável
 
-As próximas partes são finanças e desempenho. Veja as fatias em [produto.md](produto.md).
+A próxima parte é o desempenho. Veja as fatias em [produto.md](produto.md).
 
 ## Stack
 

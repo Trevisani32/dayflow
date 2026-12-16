@@ -1,10 +1,21 @@
 import type { Atividade } from '../atividades/atividade';
 import type { Meta } from '../metas/meta';
 import { Ocorrencia, Repeticao } from './evento';
+import { textoDaQuantia } from '../metas/quantias';
+
+export interface ContaDoCalendario {
+  readonly contaId: number;
+  readonly mes: string;
+  readonly espacoId: number;
+  readonly titulo: string;
+  readonly data: string;
+  readonly valor: number;
+  readonly paga: boolean;
+}
 
 export interface ItemDoCalendario {
   readonly chave: string;
-  readonly tipo: 'evento' | 'prazo' | 'meta';
+  readonly tipo: 'evento' | 'prazo' | 'conta' | 'meta';
   readonly id: number;
   readonly espacoId: number;
   readonly titulo: string;
@@ -13,6 +24,8 @@ export interface ItemDoCalendario {
   readonly fim: string | null;
   readonly local: string | null;
   readonly repeticao: Repeticao | null;
+  readonly valor?: number;
+  readonly paga?: boolean;
 }
 
 export interface GrupoDaAgenda {
@@ -26,7 +39,8 @@ export function compararItens(a: ItemDoCalendario, b: ItemDoCalendario): number 
   const horaB = b.tipo === 'evento' ? (b.hora ?? '') : '';
   return (
     horaA.localeCompare(horaB) ||
-    ({ evento: 0, prazo: 1, meta: 2 }[a.tipo] - { evento: 0, prazo: 1, meta: 2 }[b.tipo]) ||
+    ({ evento: 0, prazo: 1, conta: 2, meta: 3 }[a.tipo] -
+      { evento: 0, prazo: 1, conta: 2, meta: 3 }[b.tipo]) ||
     a.titulo.localeCompare(b.titulo, 'pt-BR') ||
     a.id - b.id
   );
@@ -39,6 +53,7 @@ export function itensDoPeriodo(
   de: string,
   ate: string,
   metas: readonly Pick<Meta, 'id' | 'espacoId' | 'titulo' | 'prazo' | 'situacao'>[] = [],
+  contas: readonly ContaDoCalendario[] = [],
 ): ReadonlyMap<string, readonly ItemDoCalendario[]> {
   const selecionados = new Set(ids);
   const porDia = new Map<string, ItemDoCalendario[]>();
@@ -82,6 +97,22 @@ export function itensDoPeriodo(
 if (!meta.prazo || meta.situacao === 'CONCLUIDA' || meta.situacao === 'ABANDONADA') return;
     adicionar({ chave: `meta:${meta.id}`, tipo: 'meta', id: meta.id, espacoId: meta.espacoId, titulo: meta.titulo, data: meta.prazo, hora: null, fim: null, local: null, repeticao: null });
   });
+  contas.forEach((conta) =>
+    adicionar({
+      chave: `conta:${conta.contaId}:${conta.mes}`,
+      tipo: 'conta',
+      id: conta.contaId,
+      espacoId: conta.espacoId,
+      titulo: conta.titulo,
+      data: conta.data,
+      hora: null,
+      fim: null,
+      local: null,
+      repeticao: null,
+      valor: conta.valor,
+      paga: conta.paga,
+    }),
+  );
   return new Map(
     [...porDia.entries()].map(([data, itens]) => [data, itens.sort(compararItens)] as const),
   );
@@ -90,6 +121,7 @@ if (!meta.prazo || meta.situacao === 'CONCLUIDA' || meta.situacao === 'ABANDONAD
 export function rotuloDoItem(item: ItemDoCalendario): string {
   if (item.tipo === 'prazo') return `Prazo: ${item.titulo}`;
   if (item.tipo === 'meta') return `Meta: ${item.titulo}`;
+  if (item.tipo === 'conta') return `${item.titulo} ${textoDaQuantia('R$', item.valor ?? 0)}`;
   return item.hora ? `${item.hora} ${item.titulo}` : item.titulo;
 }
 

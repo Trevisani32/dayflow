@@ -1,0 +1,104 @@
+<section class="bloco" [class.orc]="tipo() === 'orcamento'">
+  <h2>
+    {{ titulo() }}
+    <small
+      ><ng-content select="[acao]" />
+      @if (linhas().length) {
+        @if (temAcao()) {
+          <span aria-hidden="true"> &#183; </span>
+        }
+        <button type="button" class="lk-t" [attr.aria-pressed]="tabela()" (click)="alternar()">
+          {{ tabela() ? 'Ver gráfico' : 'Ver tabela' }}
+        </button>
+      }
+    </small>
+  </h2>
+  <div #corpo class="corpo">
+    @if (tabela()) {
+      <div class="scroll">
+        <table class="t-des">
+          <thead>
+            <tr>
+              <th>Categoria</th>
+              <th class="v">{{ tipo() === 'despesas' ? 'Valor' : 'Gasto' }}</th>
+              @if (tipo() === 'despesas') {
+                <th class="v">% do mês</th>
+              } @else {
+                <th class="v">Limite</th>
+              }
+            </tr>
+          </thead>
+          <tbody>
+            @for (linha of linhas(); track linha.id) {
+              <tr>
+                <td>{{ linha.nome }}</td>
+                <td class="v" [class.acima]="acima(linha)">
+                  {{ textoDaQuantia('R$', linha.valor) }}
+                </td>
+                @if (tipo() === 'despesas') {
+                  <td class="v">{{ percentual(linha) }}%</td>
+                } @else {
+                  <td class="v">{{ textoDaQuantia('R$', linha.limite ?? 0) }}</td>
+                }
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    } @else if (linhas().length) {
+      <div class="barras" role="list">
+        @for (linha of linhas(); track linha.id; let i = $index) {
+          <div
+            class="r"
+            role="listitem"
+            [id]="'barra-' + titulo().replaceAll(' ', '-') + '-' + i"
+            [attr.data-indice]="i"
+            [attr.tabindex]="ativa() === i ? 0 : -1"
+            [class.acima]="acima(linha)"
+            [attr.aria-describedby]="dica() === i ? 'dica-' + titulo().replaceAll(' ', '-') : null"
+            (pointerenter)="mostrar(i)"
+            (pointerleave)="esconder()"
+            (focus)="mostrar(i)"
+            (blur)="esconder()"
+            (keydown)="teclas($event, i)"
+          >
+            <span>{{ linha.nome }}</span><span class="t" aria-hidden="true"
+              ><i [style.width.%]="linha.largura"></i></span
+            ><b
+              >{{ textoDaQuantia('R$', linha.valor) }}
+              @if (tipo() === 'orcamento') {
+                <br /><span class="chip">de {{ textoDaQuantia('R$', linha.limite ?? 0) }}</span>
+              }
+            </b>
+          </div>
+        }
+      </div>
+    } @else if (pronto()) {
+      <div class="barras" role="list">
+        <p class="vazio">{{ vazio() }}</p>
+      </div>
+    }
+    @if (dica() !== null && linhas()[dica()!]; as linha) {
+      <div
+        #dicaElemento
+        class="dica on"
+        role="tooltip"
+        [id]="'dica-' + titulo().replaceAll(' ', '-')"
+        [style.top.px]="posicaoDaDica().top"
+        [style.left.px]="posicaoDaDica().left"
+      >
+        <div class="dt">{{ linha.nome }}</div>
+        <div class="dl">
+          @if (tipo() === 'orcamento') {
+            <span
+              >Gasto {{ textoDaQuantia('R$', linha.valor) }} de
+              {{ textoDaQuantia('R$', linha.limite ?? 0) }}</span
+            ><span>{{ detalhe(linha) }}</span>
+          } @else {
+            <span>{{ textoDaQuantia('R$', linha.valor) }}</span><span>{{ detalhe(linha) }}</span>
+          }
+        </div>
+      </div>
+    }
+  </div>
+</section>

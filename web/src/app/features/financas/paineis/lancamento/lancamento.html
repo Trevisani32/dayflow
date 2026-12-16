@@ -1,0 +1,117 @@
+<section class="painel">
+  <header>
+    <h2 id="titulo-painel" tabindex="-1">{{ item() ? 'Editar lançamento' : 'Novo lançamento' }}</h2>
+    <button type="button" class="fechar" aria-label="Fechar" (click)="fechar()">
+      <app-icone nome="fechar" />
+    </button>
+  </header>
+  @if (ehPagamento()) {
+    <p class="sub">
+      Pagamento de {{ item()!.descricao }} em
+      {{ nomeDoMes(item()!.mesDaConta!).toLocaleLowerCase('pt-BR') }}.
+    </p>
+  }
+  <form class="f" [formGroup]="formulario" (ngSubmit)="salvar()">
+    <div class="campo">
+      <label for="lancamento-descricao">Descrição</label
+      ><input
+        id="lancamento-descricao"
+        maxlength="80"
+        formControlName="descricao"
+        [attr.aria-invalid]="erroDo('descricao') ? 'true' : null"
+      />
+      @if (erroDo('descricao'); as mensagem) {
+        <p class="erro">{{ mensagem }}</p>
+      }
+    </div>
+    <div class="dupla">
+      <div class="campo">
+        <label for="lancamento-tipo">Tipo</label
+        ><select id="lancamento-tipo" formControlName="tipo" (change)="aoTrocarTipo()">
+          <option value="DESPESA">Despesa</option>
+          <option value="RECEITA">Receita</option>
+        </select>
+      </div>
+      <div class="campo">
+        <label for="lancamento-valor">Valor (R$)</label
+        ><input
+          id="lancamento-valor"
+          inputmode="decimal"
+          placeholder="120,50"
+          formControlName="valor"
+          [attr.aria-invalid]="erroDo('valor') ? 'true' : null"
+        />
+        @if (erroDo('valor'); as mensagem) {
+          <p class="erro">{{ mensagem }}</p>
+        }
+      </div>
+    </div>
+    <div class="dupla">
+      <div class="campo">
+        <label for="lancamento-categoria">Categoria</label
+        ><select
+          id="lancamento-categoria"
+          formControlName="categoriaId"
+          (change)="aoTrocarCategoria()"
+          [attr.aria-invalid]="erroDo('categoriaId') ? 'true' : null"
+        >
+          @for (opcao of opcoes(); track opcao.id) {
+            <option [ngValue]="opcao.id">{{ opcao.rotulo }}</option>
+          }
+          <option value="nova">+ Nova categoria…</option>
+        </select>
+        @if (erroDo('categoriaId'); as mensagem) {
+          <p class="erro">{{ mensagem }}</p>
+        }
+      </div>
+      <div class="campo">
+        <label for="lancamento-data">Data</label
+        ><input
+          id="lancamento-data"
+          type="date"
+          formControlName="data"
+          [attr.min]="minimoDaData()"
+          [attr.max]="maximoDaData()"
+          [attr.aria-invalid]="erroDo('data') ? 'true' : null"
+        />
+        @if (erroDo('data'); as mensagem) {
+          <p class="erro">{{ mensagem }}</p>
+        }
+      </div>
+    </div>
+    @if (formulario.controls.categoriaId.value === 'nova') {
+      <div class="campo nova-cat">
+        <label for="lancamento-nova-categoria">Nome da nova categoria</label
+        ><input
+          id="lancamento-nova-categoria"
+          maxlength="60"
+          autocomplete="off"
+          formControlName="novaCategoria"
+          #novaCategoria
+          [attr.aria-invalid]="erroDo('novaCategoria') ? 'true' : null"
+        />
+        @if (erroDo('novaCategoria'); as mensagem) {
+          <p class="erro">{{ mensagem }}</p>
+        }
+      </div>
+    }
+    <p class="sub">Lançamentos entram nas finanças do Pessoal.</p>
+    @if (erro(); as mensagem) {
+      <app-alerta [mensagem]="mensagem" />
+    }
+    <button type="submit" class="btn" [disabled]="enviando()">
+      {{ item() ? 'Salvar' : 'Lançar' }}
+    </button>
+  </form>
+  @if (item()) {
+    <h3>Excluir</h3>
+    <p>
+      @if (ehPagamento()) {
+        <span class="sub">A conta volta a aparecer como n&#227;o paga.</span>
+      }
+      <button type="button" class="btn sec perigo" (click)="excluir()">
+        <app-icone nome="lixo" />Excluir lançamento
+      </button>
+    </p>
+  }
+</section>

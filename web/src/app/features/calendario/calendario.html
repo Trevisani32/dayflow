@@ -23,6 +23,10 @@
   <app-alerta mensagem="Não foi possível carregar as metas." />
   <button type="button" class="btn sec" (click)="metas.recarregar()">Tentar de novo</button>
 }
+@if (financas.pessoalNaSelecao() && financas.estadoDaJanela() === 'erro') {
+  <app-alerta mensagem="Não foi possível carregar as finanças." />
+  <button type="button" class="btn sec" (click)="financas.recarregar()">Tentar de novo</button>
+}
 @if (vista() === 'agenda') {
   <section class="bloco">
     @if (gruposDaAgenda().length) {
@@ -52,7 +56,7 @@
         <p class="vazio">Nada marcado neste dia.</p>
       }
       <p><button type="button" class="btn sec min" (click)="paineisDeEvento.abrirNovo(diaSelecionado())"><app-icone nome="add" />Evento neste dia</button></p>
-      <p class="sub">O calendário junta eventos, prazos de atividades e metas, cada um com a cor do seu espaço.</p>
+      <p class="sub">O calendário junta eventos, prazos de atividades, metas e contas, cada um com a cor do seu espaço.</p>
     </section>
   </div>
 }

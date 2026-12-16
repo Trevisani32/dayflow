@@ -63,4 +63,17 @@ describe('itens do calendário', () => {
   it('ordena evento de dia todo, prazo e meta pelo tipo', () => expect(itensDoPeriodo([ocorrencia({ titulo: 'Z evento' })], [atividade({ titulo: 'Z prazo' })], [1], '2030-05-01', '2030-05-31', [meta({ titulo: 'A meta' })]).get('2030-05-10')?.map((item) => item.titulo)).toEqual(['Z evento', 'Z prazo', 'A meta']));
   it('rotula meta para leitor de tela', () => expect(rotuloDoItem({ chave: 'meta:1', tipo: 'meta', id: 1, espacoId: 1, titulo: 'Ler 12 livros', data: '2030-05-10', hora: null, fim: null, local: null, repeticao: null })).toBe('Meta: Ler 12 livros'));
   it('mantém resultado anterior sem o sexto argumento', () => expect(itens([ocorrencia()], [atividade()]).get('2030-05-10')?.map((item) => item.tipo)).toEqual(['evento', 'prazo']));
+  it('inclui uma conta no vencimento com chave, valor e pagamento', () => {
+    const item = itensDoPeriodo([], [], [1], '2030-05-01', '2030-05-31', [], [{ contaId: 7, mes: '2030-05', espacoId: 1, titulo: 'Aluguel', data: '2030-05-10', valor: 2100, paga: true }]).get('2030-05-10')![0]!;
+    expect(item).toMatchObject({ chave: 'conta:7:2030-05', tipo: 'conta', valor: 2100, paga: true });
+  });
+  it('ordena evento, prazo, conta e meta no mesmo dia', () => {
+    const tipos = itensDoPeriodo([ocorrencia()], [atividade()], [1], '2030-05-01', '2030-05-31', [meta()], [{ contaId: 7, mes: '2030-05', espacoId: 1, titulo: 'Aluguel', data: '2030-05-10', valor: 2100, paga: false }]).get('2030-05-10')!.map((item) => item.tipo);
+    expect(tipos).toEqual(['evento', 'prazo', 'conta', 'meta']);
+  });
+  it('rotula a conta com a quantia e não inclui espaço fora da seleção', () => {
+    const conta = { chave: 'conta:7:2030-05', tipo: 'conta' as const, id: 7, espacoId: 1, titulo: 'Aluguel', data: '2030-05-10', hora: null, fim: null, local: null, repeticao: null, valor: 2100, paga: false };
+    expect(rotuloDoItem(conta)).toBe('Aluguel R$ 2.100,00');
+    expect(itensDoPeriodo([], [], [1], '2030-05-01', '2030-05-31', [], [{ contaId: 8, mes: '2030-05', espacoId: 2, titulo: 'Fora', data: '2030-05-10', valor: 1, paga: false }]).size).toBe(0);
+  });
 });

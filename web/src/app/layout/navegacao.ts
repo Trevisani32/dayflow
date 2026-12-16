@@ -43,6 +43,10 @@ export const NAVEGACAO: readonly ItemDeNavegacao[] = [
     palavras: ['lista', 'listas', 'compras', 'mala', 'mudança'],
   },
   {
+    rota: '/financas', rotulo: 'Finanças', icone: 'financas', lugar: 'principal', naBarraDeBaixo: false,
+    palavras: ['dinheiro', 'gastos', 'contas', 'orçamento'],
+  },
+  {
     rota: '/configuracao',
     rotulo: 'Configuração',
     icone: 'config',

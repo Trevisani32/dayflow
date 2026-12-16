@@ -1,0 +1,31 @@
+<section class="painel">
+  <header>
+    <h2 id="titulo-painel" tabindex="-1">Orçamento do mês</h2>
+    <button type="button" class="fechar" aria-label="Fechar" (click)="fechar()">
+      <app-icone nome="fechar" />
+    </button>
+  </header>
+  <p class="sub">
+    Quanto vocês querem gastar, no máximo, em cada categoria por mês. Deixe em branco a categoria sem limite. O limite vale também para as subcategorias.
+  </p>
+  <form class="f" [formGroup]="formulario" (ngSubmit)="salvar()">
+    @for (categoria of categorias(); track categoria.id) {
+      <div class="campo orc-l">
+        <label [for]="'limite-' + categoria.id">{{ categoria.nome }}</label><input
+          [id]="'limite-' + categoria.id"
+          inputmode="decimal"
+          placeholder="Sem limite"
+          [formControlName]="idDaCategoria(categoria.id)"
+          [attr.aria-invalid]="erro()[categoria.id] ? 'true' : null"
+        />
+        @if (erro()[categoria.id]; as mensagem) {
+          <p class="erro">{{ mensagem }}</p>
+        }
+      </div>
+    }
+    <button type="submit" class="btn" [disabled]="enviando()">Salvar orçamento</button>
+    @if (erroGeral(); as mensagem) {
+      <app-alerta [mensagem]="mensagem" />
+    }
+  </form>
+</section>

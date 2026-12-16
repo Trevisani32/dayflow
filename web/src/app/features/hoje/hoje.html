@@ -87,4 +87,29 @@
       </div>
     } @else if (avisosProntos()) { <p class="vazio">Nenhum aviso fixado.</p> }
   </section>
+  @if (financas.pessoalNaSelecao()) {
+    @if (financas.estadoDaJanela() === 'erro' || financas.estadoDoResumo() === 'erro') {
+      <app-alerta mensagem="Não foi possível carregar as finanças." />
+    }
+    <section class="bloco b-3">
+      <h2>Contas a vencer</h2>
+      @for (ocorrencia of contasAVencer(); track ocorrencia.conta.id + ocorrencia.mes) {
+        <app-conta-linha [ocorrencia]="ocorrencia" [hoje]="hoje()" [mostrarEspaco]="true" />
+      } @empty {
+        @if (financas.estadoDaJanela() === 'pronto') {
+          <p class="vazio">Nada vencendo nos próximos 7 dias.</p>
+        }
+      }
+    </section>
+    <section class="bloco b-3">
+      <h2>{{ mesCurto(mesDe(hoje())) }} até agora <small><a routerLink="/financas">finanças</a></small></h2>
+      @if (financas.movimentoDoMesAtual(); as movimento) {
+        <div class="barras">
+          <div class="r"><span>Receitas</span><span></span><b class="pos">{{ textoDaQuantia('R$', movimento.receitas) }}</b></div>
+          <div class="r"><span>Despesas</span><span></span><b>{{ textoDaQuantia('R$', movimento.despesas) }}</b></div>
+          <div class="r"><span><b>Resultado</b></span><span></span><b>{{ textoDoResultado(movimento.receitas - movimento.despesas) }}</b></div>
+        </div>
+      }
+    </section>
+  }
 </div>

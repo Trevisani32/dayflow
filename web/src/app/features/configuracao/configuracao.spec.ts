@@ -3,22 +3,26 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { computed, signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { MatDialogRef } from '@angular/material/dialog';
-import { ActivatedRoute, Router } from '@angular/router';
-import { of } from 'rxjs';
+import { ActivatedRoute, convertToParamMap, Router } from '@angular/router';
+import { BehaviorSubject, of } from 'rxjs';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { AuthService } from '../../core/auth/auth.service';
 import { Espaco, PALETA_DE_TRABALHOS } from '../../core/espacos/espaco';
 import { EspacosService } from '../../core/espacos/espacos.service';
+import { FinancasService } from '../../core/financas/financas.service';
 import { AvisoRapido } from '../../shared/aviso-rapido/aviso-rapido';
 import { DADOS_DO_PAINEL, PainelLateral } from '../../shared/painel/painel';
 import { Configuracao } from './configuracao';
 import { TrabalhoPainel } from './paineis/trabalho/trabalho';
 import { TrocarSenhaPainel } from './paineis/trocar-senha/trocar-senha';
+import { PaineisDeFinancas } from '../financas/paineis-de-financas';
 
 describe('Configuração', () => {
   const espacos = signal<readonly Espaco[]>([]);
   const usuario = signal({ id: 1, nome: 'Dono', email: 'dono@dayflow.local' });
   const alvo = signal<string | null>(null);
+  const secao = signal<string | null>(null);
+  const parametrosDaQuery = new BehaviorSubject(convertToParamMap({}));
   const abrir = vi.fn(() => ({ afterClosed: () => of(false) }));
   const fechar = vi.fn();
   let http: HttpTestingController;
@@ -30,6 +34,8 @@ describe('Configuração', () => {
     ]);
     usuario.set({ id: 1, nome: 'Dono', email: 'dono@dayflow.local' });
     alvo.set(null);
+    secao.set(null);
+    parametrosDaQuery.next(convertToParamMap({}));
     vi.clearAllMocks();
     TestBed.configureTestingModule({
       imports: [Configuracao, TrabalhoPainel, TrocarSenhaPainel],
@@ -67,12 +73,25 @@ describe('Configuração', () => {
           provide: ActivatedRoute,
           useValue: {
             snapshot: {
-              queryParamMap: { get: (nome: string) => (nome === 'painel' ? alvo() : null) },
+              queryParamMap: {
+                get: (nome: string) =>
+                  nome === 'painel' ? alvo() : nome === 'secao' ? secao() : null,
+              },
             },
+            queryParamMap: parametrosDaQuery,
           },
         },
         { provide: DADOS_DO_PAINEL, useValue: { espaco: null } },
         { provide: MatDialogRef, useValue: { close: fechar } },
+        {
+          provide: FinancasService,
+          useValue: {
+            categorias: signal([]),
+            estadoDasCategorias: signal('pronto'),
+            carregarCategorias: vi.fn(),
+          },
+        },
+        { provide: PaineisDeFinancas, useValue: { abrirCategoria: vi.fn() } },
       ],
     });
     http = TestBed.inject(HttpTestingController);
@@ -170,5 +189,46 @@ describe('Configuração', () => {
     esperaCampoComErro(painel, '#senha-atual', 'erro-senha-atual');
     esperaCampoComErro(painel, '#nova-senha', 'erro-nova-senha');
     esperaCampoComErro(painel, '#confirmacao', 'erro-confirmacao');
+  });
+  it('mostra o bloco das categorias depois dos espaços', () => {
+    const texto = abrirTela().nativeElement.textContent as string;
+    expect(texto.indexOf('Seus espaços')).toBeLessThan(texto.indexOf('Categorias das finanças'));
+  });
+  it('foca as categorias da query e limpa o parâmetro', async () => {
+    parametrosDaQuery.next(convertToParamMap({ secao: 'categorias' }));
+    const fixture = abrirTela();
+    await fixture.whenStable();
+    await new Promise((fim) => setTimeout(fim));
+    expect(document.activeElement?.id).toBe('cats-t');
+    expect(TestBed.inject(Router).navigate).toHaveBeenCalledWith(
+      [],
+      expect.objectContaining({ queryParams: { secao: null } }),
+    );
+  });
+  it('só foca as categorias depois que a limpeza da URL termina', async () => {
+    let terminar!: (valor: boolean) => void;
+    vi.mocked(TestBed.inject(Router).navigate).mockReturnValueOnce(
+      new Promise<boolean>((fim) => (terminar = fim)),
+    );
+    parametrosDaQuery.next(convertToParamMap({ secao: 'categorias' }));
+    const fixture = abrirTela();
+    fixture.detectChanges();
+    await new Promise((fim) => setTimeout(fim));
+    expect(document.activeElement?.id).not.toBe('cats-t');
+    terminar(true);
+    await new Promise((fim) => setTimeout(fim));
+    expect(document.activeElement?.id).toBe('cats-t');
+  });
+  it('reage à seção categorias recebida enquanto a configuração está aberta', async () => {
+    const fixture = abrirTela();
+    parametrosDaQuery.next(convertToParamMap({ secao: 'categorias' }));
+    fixture.detectChanges();
+    await fixture.whenStable();
+    await new Promise((fim) => setTimeout(fim));
+    expect(document.activeElement?.id).toBe('cats-t');
+    expect(TestBed.inject(Router).navigate).toHaveBeenCalledWith(
+      [],
+      expect.objectContaining({ queryParams: { secao: null } }),
+    );
   });
 });

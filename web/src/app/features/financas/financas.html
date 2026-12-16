@@ -1,0 +1,150 @@
+@if (!financas.pessoalNaSelecao()) {
+  <section class="bloco">
+    <h2>Finanças ficam no Pessoal</h2>
+    <p class="sub">Os trabalhos não têm finanças. Elas ficam só no espaço Pessoal.</p>
+    <p>
+      <button type="button" class="btn sec" (click)="mostrarPessoal()">
+        Ver as finanças do Pessoal
+      </button>
+    </p>
+  </section>
+} @else {
+  <div class="barra-acoes">
+    <p class="sub">{{ nomeDoMes(mes()) }}.</p>
+    <div class="acoes-d">
+      <button
+        type="button"
+        class="btn sec min"
+        aria-label="Mês anterior"
+        [disabled]="mes() === '2000-01'"
+        (click)="mudarMes(-1)"
+      >
+        <app-icone nome="esq" /></button
+      ><button
+        type="button"
+        class="btn sec min"
+        aria-label="Próximo mês"
+        [disabled]="mes() === somarMes(mesDeHoje(), 12)"
+        (click)="mudarMes(1)"
+      >
+        <app-icone nome="dir" /></button
+      ><button type="button" class="btn sec" (click)="irParaCategorias()">Categorias</button
+      ><button type="button" class="btn" (click)="paineis.abrirNovoLancamento(mes())">
+        <app-icone nome="add" />Lançamento
+      </button>
+    </div>
+  </div>
+  @if (financas.estadoDoMes() === 'erro') {
+    <app-alerta mensagem="Não foi possível carregar as finanças." /><button
+      type="button"
+      class="btn sec"
+      (click)="financas.recarregar()"
+    >
+      Tentar de novo
+    </button>
+  } @else {
+    <div class="numeros">
+      <div class="num">
+        <span>Receitas</span><b class="pos">{{ textoDaQuantia('R$', totais().receitas) }}</b>
+      </div>
+      <div class="num">
+        <span>Despesas</span><b>{{ textoDaQuantia('R$', totais().despesas) }}</b>
+      </div>
+      <div class="num">
+        <span>Contas a pagar no mês</span><b>{{ textoDaQuantia('R$', contasAPagar(contas())) }}</b>
+      </div>
+      <div class="num res">
+        <span>Resultado do mês</span><b>{{ textoDoResultado(totais().resultado) }}</b>
+      </div>
+    </div>
+    <div class="grade2">
+      <app-grafico-de-meses
+        [movimento]="financas.movimento12()"
+        [mesAtual]="mes()"
+      /><app-barras-com-tabela
+        titulo="Despesas por categoria"
+        tipo="despesas"
+        [linhas]="despesas()"
+        [pronto]="pronto()"
+        vazio="Sem despesas no mês."
+      />
+    </div>
+    <div class="grade2">
+      <section class="bloco">
+        <h2>
+          Contas fixas do mês
+          <small
+            ><button type="button" class="lk-t" (click)="paineis.abrirNovaConta()">
+              + Nova conta fixa
+            </button></small
+          >
+        </h2>
+        @for (ocorrencia of contas(); track ocorrencia.conta.id) {
+          <app-conta-linha [ocorrencia]="ocorrencia" [hoje]="hoje()" />
+        } @empty {
+          @if (pronto()) {
+            <p class="vazio">Nenhuma conta fixa neste mês.</p>
+          }
+        }
+        @if (contasDepois().length) {
+          <p class="sub prox-c">
+            Começam depois: @for (conta of contasDepois(); track conta.id; let ultimo = $last) {
+              <button type="button" class="lk" (click)="paineis.abrirConta(conta.id)">{{ conta.descricao }}</button> em {{ vencimentoNoMes(conta.primeiroMes, conta.diaVencimento).slice(8) }}/{{ conta.primeiroMes.slice(5) }}@if (!ultimo) {, }
+            }.
+          </p>
+        }
+      </section>
+      <app-barras-com-tabela
+        titulo="Orçamento"
+        tipo="orcamento"
+        [linhas]="orcamento()"
+        [pronto]="pronto()"
+        vazio="Nenhum limite definido."
+        ><button #acao acao type="button" class="lk-t" (click)="paineis.abrirOrcamento()">
+          Definir limites
+        </button></app-barras-com-tabela
+      >
+    </div>
+    <section class="bloco">
+      <h2>
+        Lançamentos do mês <small>{{ financas.lancamentos().length }}</small>
+      </h2>
+      <div class="scroll">
+        <table class="stack">
+          <thead>
+            <tr>
+              <th>Data</th>
+              <th>Descrição</th>
+              <th>Categoria</th>
+              <th class="v">Valor</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (lancamento of financas.lancamentos(); track lancamento.id) {
+              <tr>
+                <td data-l="Data">{{ dataCurta(lancamento.data) }}</td>
+                <td class="d1" data-l="Descrição">
+                  <button
+                    type="button"
+                    class="lk"
+                    [attr.aria-label]="'Editar ' + lancamento.descricao"
+                    (click)="abrirLancamento(lancamento.id)"
+                  >
+                    <b>{{ lancamento.descricao }}</b>
+                  </button>
+                </td>
+                <td data-l="Categoria">
+                  {{ nomeCompleto(financas.categorias(), lancamento.categoriaId) }}
+                </td>
+                <td class="v" data-l="Valor" [class.pos]="lancamento.tipo === 'RECEITA'">
+                  {{ lancamento.tipo === 'RECEITA' ? '+' : '−'
+                  }}{{ textoDaQuantia('R$', lancamento.valor) }}
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    </section>
+  }
+}

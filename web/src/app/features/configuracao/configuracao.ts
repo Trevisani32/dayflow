@@ -1,4 +1,11 @@
-import { ChangeDetectionStrategy, Component, OnInit, inject } from '@angular/core';
+import {
+  AfterViewInit,
+  ChangeDetectionStrategy,
+  Component,
+  OnInit,
+  inject,
+  viewChild,
+} from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
 import { AuthService } from '../../core/auth/auth.service';
 import { EspacosService } from '../../core/espacos/espacos.service';
@@ -7,19 +14,23 @@ import { Icone } from '../../shared/icone/icone';
 import { PainelLateral } from '../../shared/painel/painel';
 import { TrabalhoPainel } from './paineis/trabalho/trabalho';
 import { TrocarSenhaPainel } from './paineis/trocar-senha/trocar-senha';
+import { BlocoDeCategorias } from './categorias/categorias';
 
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [Icone],
+  imports: [Icone, BlocoDeCategorias],
   templateUrl: './configuracao.html',
 })
-export class Configuracao implements OnInit {
+export class Configuracao implements OnInit, AfterViewInit {
   protected readonly auth = inject(AuthService);
   private readonly router = inject(Router);
   private readonly rota = inject(ActivatedRoute);
   private readonly painel = inject(PainelLateral);
   private readonly aviso = inject(AvisoRapido);
   readonly espacos = inject(EspacosService);
+  private readonly categorias = viewChild(BlocoDeCategorias);
+  private vistaPronta = false;
+  private focarCategorias = false;
 
   ngOnInit(): void {
     const alvo = this.rota.snapshot.queryParamMap.get('painel');
@@ -32,6 +43,27 @@ export class Configuracao implements OnInit {
         queryParamsHandling: 'merge',
         replaceUrl: true,
       });
+    this.rota.queryParamMap.subscribe((parametros) => {
+      if (parametros.get('secao') !== 'categorias') return;
+      // A limpeza da URL é outra navegação, e o shell foca o h1 ao fim de cada uma:
+      // o título das categorias só recebe o foco depois dela.
+      void this.router
+        .navigate([], {
+          relativeTo: this.rota,
+          queryParams: { secao: null },
+          queryParamsHandling: 'merge',
+          replaceUrl: true,
+        })
+        .then(() => {
+          this.focarCategorias = true;
+          this.focarQuandoPronto();
+        });
+    });
+  }
+
+  ngAfterViewInit(): void {
+    this.vistaPronta = true;
+    this.focarQuandoPronto();
   }
 
   abrirTrabalho(id?: number): void {
@@ -55,5 +87,13 @@ export class Configuracao implements OnInit {
 
   sair(): void {
     this.auth.sair().subscribe(() => void this.router.navigateByUrl('/entrar'));
+  }
+
+  private focarQuandoPronto(): void {
+    if (!this.vistaPronta || !this.focarCategorias) return;
+    queueMicrotask(() => {
+      this.categorias()?.focarTitulo();
+      this.focarCategorias = false;
+    });
   }
 }

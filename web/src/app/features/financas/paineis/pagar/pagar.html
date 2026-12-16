@@ -1,0 +1,40 @@
+<section class="painel">
+  @if (conta(); as conta) {
+    <header>
+      <h2 id="titulo-painel" tabindex="-1">Pagar {{ conta.descricao }}</h2>
+      <button type="button" class="fechar" aria-label="Fechar" (click)="fechar()">
+        <app-icone nome="fechar" />
+      </button>
+    </header>
+    @if (erro(); as mensagem) {
+      <app-alerta [mensagem]="mensagem" />
+    }
+    <form class="f" [formGroup]="formulario" (ngSubmit)="salvar()">
+      <div class="campo">
+        <label for="pagar-valor">Quanto veio este mês (R$)</label
+        ><input
+          id="pagar-valor"
+          inputmode="decimal"
+          formControlName="valor"
+          [attr.aria-invalid]="erro() ? 'true' : null"
+        />
+        @if (erro(); as mensagem) {
+          <p class="erro">{{ mensagem }}</p>
+        }
+      </div>
+      <p class="sub">
+        O valor de costume é {{ textoDaQuantia('R$', conta.valor) }}. O lançamento entra no mês com
+        o valor que você informar.
+      </p>
+      <button type="submit" class="btn" [disabled]="enviando()">Marcar como paga</button>
+    </form>
+  } @else {
+    <header>
+      <h2 id="titulo-painel" tabindex="-1">Pagar conta</h2>
+      <button type="button" class="fechar" aria-label="Fechar" (click)="fechar()">
+        <app-icone nome="fechar" />
+      </button>
+    </header>
+    <app-alerta mensagem="Conta n&#227;o encontrada." />
+  }
+</section>

@@ -1,0 +1,77 @@
+<section id="cats" class="bloco cats" aria-labelledby="cats-t">
+  <div class="cats-cab">
+    <h2 #titulo id="cats-t" tabindex="-1">Categorias das finan&#231;as</h2>
+    <div class="seg-p" role="group" aria-label="Tipo de categoria">
+      <button
+        type="button"
+        [attr.aria-pressed]="tipo() === 'DESPESA'"
+        (click)="mudarTipo('DESPESA')"
+      >
+        Despesas<small>{{ arvoreDasDespesas().length }}</small>
+      </button>
+      <button
+        type="button"
+        [attr.aria-pressed]="tipo() === 'RECEITA'"
+        (click)="mudarTipo('RECEITA')"
+      >
+        Receitas<small>{{ arvoreDasReceitas().length }}</small>
+      </button>
+    </div>
+    <button type="button" class="btn sec" (click)="paineis.abrirNovaCategoria(tipo())">
+      <app-icone nome="add" />Nova categoria
+    </button>
+  </div>
+  <div class="cats-g">
+    @for (item of ativas(); track item.categoria.id) {
+      <div class="linha">
+        <div class="txt">
+          <b>{{ item.nomeCompleto }}</b><span class="meta">{{ textoDoUso(item.categoria) }}</span>
+        </div>
+        <button
+          type="button"
+          class="btn min sec"
+          [attr.aria-label]="'Editar ' + item.nomeCompleto"
+          (click)="paineis.abrirCategoria(item.categoria.id)"
+        >
+          Editar
+        </button>
+      </div>
+    } @empty {
+      @if (financas.estadoDasCategorias() === 'pronto') {
+        <p class="vazio">Nenhuma categoria ativa.</p>
+      }
+    }
+  </div>
+  @if (arquivadas().length) {
+    <details class="arq">
+      <summary>
+        Arquivadas <small>{{ arquivadas().length }}</small>
+      </summary>
+      <div class="cats-g">
+        @for (item of arquivadas(); track item.categoria.id) {
+          <div class="linha">
+            <div class="txt">
+              <b>{{ item.nomeCompleto }}</b><span class="meta">{{
+                textoDoUso(item.categoria)
+              }}</span>
+            </div>
+            <button
+              type="button"
+              class="btn min sec"
+              [attr.aria-label]="'Editar ' + item.nomeCompleto"
+              (click)="paineis.abrirCategoria(item.categoria.id)"
+            >
+              Editar
+            </button>
+          </div>
+        }
+      </div>
+    </details>
+  }
+  <p class="sub">
+    As categorias padr&#227;o j&#225; v&#234;m prontas e podem ser renomeadas. Elas aparecem no
+    lan&#231;amento, nas contas fixas, no or&#231;amento e no gr&#225;fico de despesas. Categoria
+    com lan&#231;amento n&#227;o se exclui: arquivada, ela some das op&#231;&#245;es e o
+    hist&#243;rico continua.
+  </p>
+</section>
