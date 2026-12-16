@@ -1,0 +1,37 @@
+package com.dayflow.financas.interno;
+
+import java.time.LocalDate;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
+
+import com.dayflow.suporte.UsuariosDeTeste.UsuarioDeTeste;
+import org.junit.jupiter.api.Test;
+import org.springframework.test.web.servlet.assertj.MvcTestResult;
+import tools.jackson.databind.JsonNode;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+class PagamentosDeContaIT extends FinancasIntegracaoBase {
+    private long novaConta(UsuarioDeTeste u) { return conta(u,pessoal(u),"Luz","238.40",true,categoria(u,TipoFinanceiro.DESPESA,"Moradia"),10,InicioDaConta.ESTE_MES,null); }
+    @Test void pagaNoMesAtualCriandoLancamento() { UsuarioDeTeste u=usuariosDeTeste.criar(); long conta=novaConta(u); JsonNode r=json(pagar(u,conta,mesDeHoje().toString(),"251.30")); assertThat(r.get("tipo").asString()).isEqualTo("DESPESA"); assertThat(r.get("contaFixaId").asLong()).isEqualTo(conta); assertThat(r.get("valor").decimalValue()).isEqualByComparingTo("251.30"); assertThat(r.get("data").asString()).isEqualTo(LocalDate.now(relogio).toString()); }
+    @Test void pagaMesPassadoNoVencimento() { UsuarioDeTeste u=usuariosDeTeste.criar(); long conta=novaConta(u); jdbc.update("update contas_fixas set primeiro_mes=? where id=?",mesDeHoje().minusMonths(1).atDay(1),conta); assertThat(json(pagar(u,conta,mesDeHoje().minusMonths(1).toString(),"1")).get("data").asString()).isEqualTo(mesDeHoje().minusMonths(1).atDay(10).toString()); }
+    @Test void impedeSegundoPagamento() { UsuarioDeTeste u=usuariosDeTeste.criar(); long conta=novaConta(u); pagar(u,conta,mesDeHoje().toString(),"1"); assertCodigo(pagar(u,conta,mesDeHoje().toString(),"1"),"CONTA_JA_PAGA"); }
+    @Test void recusaMesSemOcorrencia() { UsuarioDeTeste u=usuariosDeTeste.criar(); long conta=novaConta(u); assertCodigo(pagar(u,conta,mesDeHoje().minusMonths(1).toString(),"1"),"CONTA_SEM_VENCIMENTO_NO_MES"); }
+    @Test void excluirLancamentoDesfazPagamento() { UsuarioDeTeste u=usuariosDeTeste.criar(); long conta=novaConta(u); long id=id(pagar(u,conta,mesDeHoje().toString(),"1")); api.delete(u,"/api/financas/lancamentos/{id}",id); assertThat(pagar(u,conta,mesDeHoje().toString(),"1")).hasStatus(201); }
+    @Test void pagaMesmoComCategoriaArquivada() { UsuarioDeTeste u=usuariosDeTeste.criar(); long cat=categoria(u,TipoFinanceiro.DESPESA,"Moradia"); long conta=novaConta(u); api.acao(u,"/api/financas/categorias/{id}/arquivar",cat); assertThat(pagar(u,conta,mesDeHoje().toString(),"1")).hasStatus(201); }
+    @Test void pagamentoSempreEdespesa() { UsuarioDeTeste u=usuariosDeTeste.criar(); long conta=novaConta(u); long id=id(pagar(u,conta,mesDeHoje().toString(),"1")); assertCodigo(api.put(u,"/api/financas/lancamentos/{id}",corpoLancamento(pessoal(u),TipoFinanceiro.RECEITA,"1",LocalDate.now(relogio),categoria(u,TipoFinanceiro.RECEITA,"Salário"),"Luz"),id),"PAGAMENTO_E_DESPESA"); }
+    @Test void validaMesEValorDoPagamento() { UsuarioDeTeste u=usuariosDeTeste.criar(); long conta=novaConta(u); assertThat(pagar(u,conta,mesDeHoje().toString(),"0")).hasStatus(400); assertThat(pagar(u,conta,"2026-13","1")).hasStatus(400); }
+    @Test void respeitaLimiteDeLancamentos() { UsuarioDeTeste u=usuariosDeTeste.criar(); long c=categoria(u,TipoFinanceiro.DESPESA,"Moradia"); inserirLancamentos(pessoal(u),u.id(),c,mesDeHoje().atDay(1),1000); assertCodigo(pagar(u,novaConta(u),mesDeHoje().toString(),"1"),"LIMITE_DE_LANCAMENTOS"); }
+    @Test void contaAlheiaNaoPodeSerPaga() { UsuarioDeTeste a=usuariosDeTeste.criar(),b=usuariosDeTeste.criar(); assertThat(pagar(b,novaConta(a),mesDeHoje().toString(),"1")).hasStatus(404); }
+    @Test void concorrenciaDePagamentoDeixaUmUnicoLancamento() throws Exception { for(int rodada=0;rodada<5;rodada++){ UsuarioDeTeste u=usuariosDeTeste.criar(); long conta=novaConta(u); CountDownLatch prontas=new CountDownLatch(2),iniciar=new CountDownLatch(1); ExecutorService e=Executors.newFixedThreadPool(2); try { List<Future<MvcTestResult>> fs=new ArrayList<>(); for(int i=0;i<2;i++) fs.add(e.submit(()->{prontas.countDown();iniciar.await();return pagar(u,conta,mesDeHoje().toString(),"1");})); assertThat(prontas.await(10,java.util.concurrent.TimeUnit.SECONDS)).isTrue(); iniciar.countDown(); List<Integer> status=new ArrayList<>(); for(var f:fs) status.add(f.get().getResponse().getStatus()); assertThat(status).containsExactlyInAnyOrder(201,422); assertThat(jdbc.queryForObject("select count(*) from lancamentos where conta_fixa_id=? and mes_da_conta=?",Integer.class,conta,mesDeHoje().atDay(1))).isEqualTo(1); } finally {e.shutdownNow();} } }
+    @Test void usaHojeDoRelogioNoFuso() { avancarParaFimDoMes(); UsuarioDeTeste u=usuariosDeTeste.criar(); long conta=conta(u,pessoal(u),"A","1",false,categoria(u,TipoFinanceiro.DESPESA,"Moradia"),10,InicioDaConta.ESTE_MES,null); assertThat(json(pagar(u,conta,mesAlvo.toString(),"1")).get("data").asString()).isEqualTo(mesAlvo.atEndOfMonth().toString()); }
+    @Test void impedeMoverPagamentoParaOutroMesMesmoSemConta() { UsuarioDeTeste u=usuariosDeTeste.criar(); long conta=novaConta(u); long id=id(pagar(u,conta,mesDeHoje().toString(),"1")); String corpo=corpoLancamento(pessoal(u),TipoFinanceiro.DESPESA,"1",mesDeHoje().plusMonths(1).atDay(1),categoria(u,TipoFinanceiro.DESPESA,"Moradia"),"Luz"); assertCodigo(api.put(u,"/api/financas/lancamentos/{id}",corpo,id),"PAGAMENTO_FORA_DO_MES"); api.delete(u,"/api/financas/contas-fixas/{id}",conta); assertCodigo(api.put(u,"/api/financas/lancamentos/{id}",corpo,id),"PAGAMENTO_FORA_DO_MES"); }
+    @Test void pagaMesPassadoComClampNoFimDoMes() { UsuarioDeTeste u=usuariosDeTeste.criar(); long conta=conta(u,pessoal(u),"Luz","1",false,categoria(u,TipoFinanceiro.DESPESA,"Moradia"),31,InicioDaConta.ESTE_MES,null); java.time.YearMonth fevereiro=java.time.YearMonth.of(2026,2); jdbc.update("update contas_fixas set primeiro_mes=? where id=?",fevereiro.atDay(1),conta); assertThat(json(pagar(u,conta,fevereiro.toString(),"1")).get("data").asString()).isEqualTo(fevereiro.atEndOfMonth().toString()); }
+    @Test void pagarMesAnteriorDepoisDoAtual() { UsuarioDeTeste u=usuariosDeTeste.criar(); long conta=conta(u,pessoal(u),"Luz","1",false,categoria(u,TipoFinanceiro.DESPESA,"Moradia"),10,InicioDaConta.ESTE_MES,null); jdbc.update("update contas_fixas set primeiro_mes=? where id=?",mesDeHoje().minusMonths(1).atDay(1),conta); assertThat(pagar(u,conta,mesDeHoje().toString(),"1")).hasStatus(201); assertThat(pagar(u,conta,mesDeHoje().minusMonths(1).toString(),"1")).hasStatus(201); }
+    @Test void naoPagaDepoisDoUltimoMes() { UsuarioDeTeste u=usuariosDeTeste.criar(); long conta=conta(u,pessoal(u),"Luz","1",false,categoria(u,TipoFinanceiro.DESPESA,"Moradia"),10,InicioDaConta.ESTE_MES,mesDeHoje().toString()); assertCodigo(pagar(u,conta,mesDeHoje().plusMonths(1).toString(),"1"),"CONTA_SEM_VENCIMENTO_NO_MES"); }
+    @Test void mudaValorEDataNoMesmoMes() { UsuarioDeTeste u=usuariosDeTeste.criar(); long conta=novaConta(u); long pagamento=id(pagar(u,conta,mesDeHoje().toString(),"251.30")); assertThat(api.put(u,"/api/financas/lancamentos/{id}",corpoLancamento(pessoal(u),TipoFinanceiro.DESPESA,"252.40",LocalDate.now(relogio).minusDays(1),categoria(u,TipoFinanceiro.DESPESA,"Moradia"),"Luz atualizada"),pagamento)).hasStatus(200).bodyJson().extractingPath("valor").isEqualTo(252.40); }
+}
