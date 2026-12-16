@@ -17,14 +17,15 @@ remetente="$(ler_env APP_EMAIL_REMETENTE || true)"
 [[ -n "$aviso" && -n "$host" && -n "$porta" && -n "$usuario" && -n "$senha" && -n "$remetente" ]] || { erro 'aviso não configurado'; exit 2; }
 corpo='log indisponível'
 [[ -f "$arquivo" ]] && corpo="$(tail -n 30 "$arquivo")"
-if ! {
-  printf 'url = "smtp://%s:%s"\n' "$host" "$porta"
-  printf 'user = "%s:%s"\n' "$usuario" "$senha"
-  printf 'upload-file = "-"\n'
-  printf 'mail-from = "%s"\n' "$remetente"
-  printf 'mail-rcpt = "%s"\n' "$aviso"
-  printf 'From: DayFlow <%s>\r\nTo: %s\r\nSubject: [DayFlow] falha em %s\r\n\r\n%s\n' "$remetente" "$aviso" "$tarefa" "$corpo"
-} | curl --ssl-reqd --silent --show-error --fail -K -; then
+# A configuração (com a senha) vai por um descritor próprio; a mensagem vai pela entrada padrão.
+if ! printf 'From: DayFlow <%s>\r\nTo: %s\r\nSubject: [DayFlow] falha em %s\r\n\r\n%s\n' "$remetente" "$aviso" "$tarefa" "$corpo" \
+  | curl --ssl-reqd --silent --show-error --fail --max-time 60 -K <(
+      printf 'url = "smtp://%s:%s"\n' "$host" "$porta"
+      printf 'user = "%s:%s"\n' "$usuario" "$senha"
+      printf 'upload-file = "-"\n'
+      printf 'mail-from = "%s"\n' "$remetente"
+      printf 'mail-rcpt = "%s"\n' "$aviso"
+    ); then
   erro 'aviso não enviado'
   exit 1
 fi
