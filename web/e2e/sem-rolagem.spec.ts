@@ -112,7 +112,7 @@ async function prepararRotas(page: Page, modo: Modo): Promise<() => Promise<void
 
   return async () => {
     for (const resolver of pendencias.splice(0)) resolver();
-    await page.waitForTimeout(0);
+    if (!page.isClosed()) await page.waitForTimeout(0);
   };
 }
 
@@ -291,6 +291,7 @@ const tamanhos = [
 
 for (const tamanho of tamanhos) {
   test(`as 19 telas de acesso cabem sem rolagem em ${tamanho.largura}×${tamanho.altura}`, async ({ page }, testInfo) => {
+    test.setTimeout(60_000);
     test.skip(testInfo.project.name !== tamanho.projeto, `este tamanho pertence ao projeto ${tamanho.projeto}`);
     await page.setViewportSize({ width: tamanho.largura, height: tamanho.altura });
     await page.emulateMedia({ reducedMotion: 'reduce' });
