@@ -17,11 +17,12 @@ Em construção.
 - Checklists avulsas para reusar: compras, malas, documentos
 - Metas por etapas ou por número, com gráfico de evolução, agrupadas em sonhos
 - Finanças do Pessoal: categorias em dois níveis, lançamentos, contas fixas no calendário e no Hoje, orçamento e gráficos
+- Desempenho: tempo com cronômetro e lançamentos, reuniões da agenda, entregas, gráficos por semana e um painel para o Pessoal e cada trabalho
 - Aparência de cada pessoa: tema claro, escuro ou automático, cores, fonte, cantos e imagem de fundo
 - Busca rápida (Ctrl+K)
 - PWA instalável
 
-A próxima parte é o desempenho. Veja as fatias em [produto.md](produto.md).
+A próxima parte são os lembretes: push no celular e resumo do dia. Veja as fatias em [produto.md](produto.md).
 
 ## Stack
 

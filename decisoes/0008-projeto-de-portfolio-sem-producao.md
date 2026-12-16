@@ -1,6 +1,6 @@
 # ADR 0008 — Projeto de portfólio, sem produção
 
-- **Status:** Aceito; a parte "sem produção" (Fatia 02 e imagens arm64) foi substituída pelo [ADR 0011](0011-publicacao-para-a-familia.md) em 2026-12-14
+- **Status:** Aceito; a parte "sem produção" (Fatia 02 e imagens arm64) foi substituída pelo [ADR 0011](0011-publicacao-para-a-familia.md) em 2026-12-14, e a saída da Fatia 08 (push e resumo do dia) foi substituída em 2026-12-16: com o servidor público do ADR 0011, a Fatia 08 volta para depois da 07.
 - **Data:** 2026-12-11
 
 ## Contexto
@@ -20,6 +20,7 @@ em produção com usuários reais.
 - **Sem produção:** saem a Fatia 02 (servidor, domínio, deploy e backup) e a Fatia 08
   (push e resumo do dia), porque o push precisa de um servidor público com HTTPS. As
   outras fatias continuam.
+- *Substituído em 2026-12-16:* a Fatia 08 voltou (ver Status).
 - **Repositório público**, com dados fictícios.
 - **O Docker Compose continua**, como no Flux:
   - o `docker-compose.yml` sobe o sistema inteiro em containers (banco, API e web com
