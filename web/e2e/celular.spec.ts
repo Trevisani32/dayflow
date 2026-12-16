@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { criarAviso, criarLista, entrarComContaNova, entrarNoHoje, semRolagemHorizontal } from './apoio';
+import { criarAviso, criarContaFixa, criarLancamento, criarLista, entrarComContaNova, entrarNoHoje, semRolagemHorizontal } from './apoio';
 
 test('Hoje não tem rolagem horizontal e lateral fica escondida', async ({ page }) => {
   await entrarNoHoje(page);
@@ -30,7 +30,7 @@ test('navegação inferior tem cinco itens sem sobreposição e painel abre como
     expect(limites[indice]!.left).toBeGreaterThanOrEqual(limites[indice - 1]!.right);
   }
   await page.goto('/configuracao');
-  await page.getByRole('button', { name: 'Adicionar trabalho' }).click();
+  await page.getByRole('button', { name: 'Adicionar trabalho', exact: true }).click();
   await expect(page.locator('.painel-baixo')).toBeVisible();
   await expect(page.locator('.painel-baixo')).toHaveCSS('width', '375px');
 });
@@ -47,15 +47,34 @@ test('navegação inferior com cinco itens não se sobrepõe a 320 px', async ({
     expect(sobrepoe).toBe(false);
   }
 });
-test('Mais leva a Avisos, Checklists, Configuração e Aparência', async ({ page }) => {
+test('Mais leva a Avisos, Checklists, Finanças, Configuração e Aparência', async ({ page }) => {
   await entrarNoHoje(page);
   await page.locator('.inferior').getByRole('link', { name: 'Mais', exact: true }).click();
   await expect(page).toHaveURL(/\/mais$/);
   await expect(page.getByRole('heading', { name: 'Mais', exact: true })).toBeVisible();
-  await expect(page.locator('.mais-g a')).toHaveCount(4);
+  await expect(page.locator('.mais-g a')).toHaveCount(5);
   await page.locator('.mais-g a', { hasText: 'Recados do mural' }).click();
   await expect(page).toHaveURL(/\/avisos$/);
   await expect(page.locator('.inferior').getByRole('link', { name: 'Mais', exact: true })).toHaveAttribute('aria-current', 'page');
+});
+test('Finanças não tem rolagem horizontal', async ({ page, request }) => {
+  await entrarComContaNova(page, request);
+  await criarLancamento(page, { descricao: 'Mercado', valor: '12,50', categoria: 'Mercado' });
+  await criarLancamento(page, { descricao: 'Lazer', valor: '8,50', categoria: 'Lazer' });
+  await criarLancamento(page, { descricao: 'Cinema', valor: '25', categoria: 'Lazer' });
+  await criarContaFixa(page, { descricao: 'Luz', valor: '120', dia: '10' });
+  await criarContaFixa(page, { descricao: 'Internet', valor: '90', dia: '20' });
+  await semRolagemHorizontal(page);
+  await page.setViewportSize({ width: 320, height: 640 });
+  await semRolagemHorizontal(page);
+});
+test('Configuração com categorias não tem rolagem horizontal', async ({ page, request }) => {
+  await entrarComContaNova(page, request);
+  await page.goto('/configuracao?secao=categorias');
+  await expect(page.getByRole('heading', { name: 'Categorias das finanças', exact: true })).toBeVisible();
+  await semRolagemHorizontal(page);
+  await page.setViewportSize({ width: 320, height: 640 });
+  await semRolagemHorizontal(page);
 });
 test('Atividades não tem rolagem horizontal', async ({ page }) => {
   await entrarNoHoje(page);

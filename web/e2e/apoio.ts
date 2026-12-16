@@ -197,6 +197,74 @@ export async function abrirCriar(page: Page): Promise<Locator> {
   return painel;
 }
 
+export async function painelDoLancamentoPronto(
+  page: Page,
+  titulo: 'Novo lançamento' | 'Editar lançamento' = 'Novo lançamento',
+): Promise<Locator> {
+  const painel = page.getByRole('dialog', { name: titulo, exact: true });
+  await expect(painel.getByRole('heading', { name: titulo, exact: true })).toBeVisible();
+  await expect(painel.getByLabel('Data', { exact: true })).toHaveValue(/^\d{4}-\d{2}-\d{2}$/);
+  return painel;
+}
+
+export async function criarLancamento(
+  page: Page,
+  dados: {
+    readonly descricao: string;
+    readonly valor: string;
+    readonly tipo?: 'Despesa' | 'Receita';
+    readonly categoria?: string;
+    readonly data?: string;
+  },
+): Promise<void> {
+  const criar = await abrirCriar(page);
+  await criar
+    .getByRole('button', { name: 'Lançamento Receita ou despesa', exact: true })
+    .click();
+  const painel = await painelDoLancamentoPronto(page);
+  await painel.getByLabel('Descrição', { exact: true }).fill(dados.descricao);
+  await painel.getByLabel('Valor (R$)', { exact: true }).fill(dados.valor);
+  if (dados.tipo) await painel.getByLabel('Tipo', { exact: true }).selectOption({ label: dados.tipo });
+  if (dados.categoria) await painel.getByLabel('Categoria', { exact: true }).selectOption({ label: dados.categoria });
+  if (dados.data) await painel.getByLabel('Data', { exact: true }).fill(dados.data);
+  const criado = page.waitForResponse((resposta) =>
+    resposta.request().method() === 'POST' && resposta.url().endsWith('/api/financas/lancamentos') && resposta.status() === 201,
+  );
+  await painel.getByRole('button', { name: 'Lançar', exact: true }).click();
+  await criado;
+  await expect(page.locator('.aviso-rapido').last()).toContainText('Lançamento registrado.');
+  await expect(painel).toHaveCount(0);
+}
+
+export async function criarContaFixa(
+  page: Page,
+  dados: {
+    readonly descricao: string;
+    readonly valor: string;
+    readonly dia: string;
+    readonly varia?: boolean;
+    readonly inicio?: 'Este mês' | 'Próximo mês';
+  },
+): Promise<void> {
+  const criar = await abrirCriar(page);
+  await criar
+    .getByRole('button', { name: 'Conta fixa Despesa que se repete todo mês', exact: true })
+    .click();
+  const painel = page.getByRole('dialog', { name: 'Nova conta fixa', exact: true });
+  await expect(painel.getByRole('heading', { name: 'Nova conta fixa', exact: true })).toBeVisible();
+  await painel.getByLabel('Descrição', { exact: true }).fill(dados.descricao);
+  await painel.getByLabel('Valor (R$)', { exact: true }).fill(dados.valor);
+  await painel.getByLabel('Vence todo dia', { exact: true }).fill(dados.dia);
+  if (dados.varia) await painel.getByLabel('O valor muda todo mês (luz, água)', { exact: true }).check();
+  if (dados.inicio) await painel.getByRole('radio', { name: dados.inicio, exact: true }).check();
+  const criado = page.waitForResponse((resposta) =>
+    resposta.request().method() === 'POST' && resposta.url().endsWith('/api/financas/contas-fixas') && resposta.status() === 201,
+  );
+  await painel.getByRole('button', { name: 'Criar conta fixa', exact: true }).click();
+  await criado;
+  await expect(painel).toHaveCount(0);
+}
+
 export async function criarAtividade(
   page: Page,
   dados: {
