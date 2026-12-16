@@ -67,6 +67,12 @@ export const routes: Routes = [
         loadComponent: () => import('./features/checklists/checklists').then((modulo) => modulo.ChecklistsTela),
       },
       {
+        path: 'financas',
+        title: 'Finanças | DayFlow',
+        data: { titulo: 'Finanças', seletorDeEspaco: true },
+        loadComponent: () => import('./features/financas/financas').then((modulo) => modulo.FinancasTela),
+      },
+      {
         path: 'configuracao',
         title: 'Configuração | DayFlow',
         data: { titulo: 'Configuração' },

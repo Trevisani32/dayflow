@@ -7,6 +7,7 @@ import { PaineisDeAtividade } from '../../features/atividades/paineis-de-ativida
 import { PaineisDeEvento } from '../../features/calendario/paineis-de-evento';
 import { PaineisDeAviso } from '../../features/avisos/paineis-de-aviso';
 import { PaineisDeMeta } from '../../features/metas/paineis-de-meta';
+import { PaineisDeFinancas } from '../../features/financas/paineis-de-financas';
 import { ItemDaBusca, ProvedorDaBusca } from './busca';
 import { combina } from './provedor-de-telas';
 
@@ -19,6 +20,7 @@ export class ProvedorDeAcoes implements ProvedorDaBusca {
   private readonly paineisDeEvento = inject(PaineisDeEvento);
   private readonly paineisDeAviso = inject(PaineisDeAviso);
   private readonly paineisDeMeta = inject(PaineisDeMeta);
+  private readonly paineisDeFinancas = inject(PaineisDeFinancas);
 
   itens(termo: string): Observable<readonly ItemDaBusca[]> {
     const escuro = document.documentElement.dataset['esc'] === 'dark';
@@ -48,12 +50,36 @@ export class ProvedorDeAcoes implements ProvedorDaBusca {
         executar: () => this.paineisDeAviso.abrirNovo(),
       },
       {
+        id: 'acao:lancamento',
+        grupo: 'acoes',
+        titulo: 'Novo lançamento',
+        icone: 'add',
+        palavras: ['criar', 'finanças', 'despesa', 'receita'],
+        executar: () => this.paineisDeFinancas.abrirNovoLancamento(),
+      },
+      {
+        id: 'acao:conta',
+        grupo: 'acoes',
+        titulo: 'Nova conta fixa',
+        icone: 'add',
+        palavras: ['criar', 'finanças', 'despesa', 'recorrente'],
+        executar: () => this.paineisDeFinancas.abrirNovaConta(),
+      },
+      {
         id: 'acao:meta',
         grupo: 'acoes',
         titulo: 'Nova meta',
         icone: 'add',
         palavras: ['criar', 'objetivo', 'sonho'],
         executar: () => this.paineisDeMeta.abrirNova(),
+      },
+      {
+        id: 'acao:categorias',
+        grupo: 'acoes',
+        titulo: 'Categorias das finanças',
+        icone: 'financas',
+        palavras: ['gastos', 'contas', 'orçamento'],
+        executar: () => void this.router.navigate(['/configuracao'], { queryParams: { secao: 'categorias' } }),
       },
       {
         id: 'acao:tema',

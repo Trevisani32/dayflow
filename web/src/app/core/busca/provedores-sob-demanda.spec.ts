@@ -12,6 +12,7 @@ import { ProvedorDeEspacos } from './provedor-de-espacos';
 import { ProvedorDeEventos } from './provedor-de-eventos';
 import { ProvedorDeListas } from './provedor-de-listas';
 import { ProvedorDeMetas } from './provedor-de-metas';
+import { ProvedorDeFinancas } from './provedor-de-financas';
 import { ProvedorDeTelas } from './provedor-de-telas';
 
 @Injectable({ providedIn: 'root' })
@@ -90,8 +91,8 @@ describe('ProvedoresSobDemanda', () => {
     await expect(itensDoTermo('a')).resolves.toMatchObject([{ id: 'b' }, { id: 'a' }]);
   });
 
-  it('keeps the eight real providers in their search order', () => {
-    expect(PROVEDORES).toEqual([ProvedorDeAtividades, ProvedorDeMetas, ProvedorDeEventos, ProvedorDeAvisos, ProvedorDeListas, ProvedorDeEspacos, ProvedorDeAcoes, ProvedorDeTelas]);
+  it('keeps the nine real providers in their search order', () => {
+    expect(PROVEDORES).toEqual([ProvedorDeAtividades, ProvedorDeMetas, ProvedorDeFinancas, ProvedorDeEventos, ProvedorDeAvisos, ProvedorDeListas, ProvedorDeEspacos, ProvedorDeAcoes, ProvedorDeTelas]);
   });
 
   it('emits an empty list when there are no providers', async () => {

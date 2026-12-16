@@ -83,6 +83,13 @@ describe('Topo', () => {
 
     expect(fixture.nativeElement.querySelector('app-seletor-de-espaco')).not.toBeNull();
   });
+  it('mostra o seletor de espaço em Finanças', () => {
+    fixture.detectChanges();
+    eventos.next(new NavigationEnd(1, '/financas', '/financas'));
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('h1')?.textContent?.trim()).toBe('Finanças');
+    expect(fixture.nativeElement.querySelector('app-seletor-de-espaco')).not.toBeNull();
+  });
 
   it('mantem o seletor em uma atividade aberta pelo parametro', () => {
     fixture.detectChanges();

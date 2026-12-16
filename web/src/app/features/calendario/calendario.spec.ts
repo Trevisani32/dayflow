@@ -9,11 +9,13 @@ import { Ocorrencia } from '../../core/calendario/evento';
 import { EventosService, chaveDaJanela } from '../../core/calendario/eventos.service';
 import { SelecaoDeEspaco } from '../../core/espacos/selecao-de-espaco';
 import { EspacosService } from '../../core/espacos/espacos.service';
+import { FinancasService } from '../../core/financas/financas.service';
 import { MetasService } from '../../core/metas/metas.service';
 import type { Meta } from '../../core/metas/meta';
 import { Relogio } from '../../core/tempo/relogio';
 import { PaineisDeAtividade } from '../atividades/paineis-de-atividade';
 import { PaineisDeMeta } from '../metas/paineis-de-meta';
+import { PaineisDeFinancas } from '../financas/paineis-de-financas';
 import { PaineisDeEvento } from './paineis-de-evento';
 import { CalendarioTela } from './calendario';
 
@@ -35,6 +37,11 @@ interface Contexto {
   metas: WritableSignal<readonly Meta[]>;
   idsMetas: WritableSignal<string | null>;
   janela: WritableSignal<string | null>;
+  janelaDasContas: WritableSignal<string | null>;
+  contasDaJanela: WritableSignal<readonly unknown[]>;
+  pessoalNaSelecao: WritableSignal<boolean>;
+  carregarContas: ReturnType<typeof vi.fn>;
+  abrirConta: ReturnType<typeof vi.fn>;
   carregarEventos: ReturnType<typeof vi.fn>;
   carregarAtividades: ReturnType<typeof vi.fn>;
   carregarMetas: ReturnType<typeof vi.fn>;
@@ -56,6 +63,10 @@ async function criar(parametros: Record<string, string> = {}): Promise<Contexto>
   const idsMetas = signal<string | null>('1');
   const metas = signal<readonly Meta[]>([]);
   const janela = signal<string | null>('1|2026-11-29|2027-01-02');
+  const janelaDasContas = signal<string | null>('2026-11|2027-01');
+  const contasDaJanela = signal<readonly unknown[]>([]);
+  const pessoalNaSelecao = signal(true);
+  const carregarContas = vi.fn();
   const carregarEventos = vi.fn(() => ocorrencias());
   const carregarAtividades = vi.fn(() => {
     atividades();
@@ -66,6 +77,7 @@ async function criar(parametros: Record<string, string> = {}): Promise<Contexto>
   const abrirEvento = vi.fn();
   const abrirAtividade = vi.fn();
   const abrirMeta = vi.fn();
+  const abrirConta = vi.fn();
   const novoEvento = vi.fn();
   const navegar = vi.fn().mockResolvedValue(true);
   TestBed.configureTestingModule({
@@ -76,10 +88,12 @@ async function criar(parametros: Record<string, string> = {}): Promise<Contexto>
       { provide: MetasService, useValue: { metas, estado: estadoMetas, idsCarregados: idsMetas, carregar: carregarMetas, recarregar: vi.fn() } },
       { provide: SelecaoDeEspaco, useValue: { idsSelecionados: ids } },
       { provide: EspacosService, useValue: { espacos: signal([{ id: 1, tipo: 'PESSOAL', nome: 'Pessoal', cor: '#7c5cff', arquivado: false }]) } },
+      { provide: FinancasService, useValue: { contasDaJanela, janelaDasContas, pessoalNaSelecao, estadoDaJanela: signal('pronto'), carregarCategorias: vi.fn(), carregarContas, recarregar: vi.fn() } },
       { provide: Relogio, useValue: { agora: signal(new Date('2026-12-10T15:00:00Z')) } },
       { provide: PaineisDeEvento, useValue: { abrir: abrirEvento, abrirNovo: novoEvento } },
       { provide: PaineisDeAtividade, useValue: { abrir: abrirAtividade } },
       { provide: PaineisDeMeta, useValue: { abrir: abrirMeta } },
+      { provide: PaineisDeFinancas, useValue: { abrirConta } },
       { provide: ActivatedRoute, useValue: { queryParamMap: of(convertToParamMap(parametros)) } },
       { provide: Router, useValue: { navigate: navegar } },
     ],
@@ -88,7 +102,7 @@ async function criar(parametros: Record<string, string> = {}): Promise<Contexto>
   fixture.detectChanges();
   await fixture.whenStable();
   fixture.detectChanges();
-  return { fixture, ids, ocorrencias, atividades, metas, estadoEventos, estadoAtividades, estadoMetas, idsMetas, janela, carregarEventos, carregarAtividades, carregarMetas, recarregarEventos, abrirEvento, abrirAtividade, abrirMeta, novoEvento, navegar };
+  return { fixture, ids, ocorrencias, atividades, metas, estadoEventos, estadoAtividades, estadoMetas, idsMetas, janela, janelaDasContas, contasDaJanela, pessoalNaSelecao, carregarContas, carregarEventos, carregarAtividades, carregarMetas, recarregarEventos, abrirEvento, abrirAtividade, abrirMeta, abrirConta, novoEvento, navegar };
 }
 
 describe('CalendarioTela', () => {
@@ -198,7 +212,7 @@ describe('CalendarioTela', () => {
   });
   it('mostra o vazio da Agenda somente quando a janela dela está pronta', async () => {
     const contexto = await criar(); contexto.fixture.componentInstance.trocarVista('agenda'); contexto.fixture.detectChanges();
-    expect(contexto.fixture.nativeElement.textContent).not.toContain('Nada nos próximos 14 dias.'); contexto.janela.set(chaveDaJanela([1], '2026-12-10', '2026-12-23')); contexto.fixture.detectChanges();
+    expect(contexto.fixture.nativeElement.textContent).not.toContain('Nada nos próximos 14 dias.'); contexto.janela.set(chaveDaJanela([1], '2026-12-10', '2026-12-23')); contexto.janelaDasContas.set('2026-12|2026-12'); contexto.fixture.detectChanges();
     expect(contexto.fixture.nativeElement.textContent).toContain('Nada nos próximos 14 dias.');
   });
   it('pede a janela certa em cada visão', async () => {
@@ -246,8 +260,50 @@ describe('CalendarioTela', () => {
     const { fixture } = await criar(); (fixture.nativeElement.querySelector('.bloco .btn') as HTMLButtonElement).click(); expect(fixture.componentInstance.paineisDeEvento.abrirNovo).toHaveBeenCalledWith('2026-12-10');
   });
   it('só mostra o vazio diário depois da janela correspondente', async () => {
-    const contexto = await criar(); contexto.fixture.componentInstance.andar(1); contexto.fixture.detectChanges(); expect(contexto.fixture.nativeElement.textContent).not.toContain('Nada marcado neste dia.'); contexto.janela.set(chaveDaJanela([1], '2026-12-27', '2027-02-06')); contexto.fixture.detectChanges();
+    const contexto = await criar(); contexto.fixture.componentInstance.andar(1); contexto.fixture.detectChanges(); expect(contexto.fixture.nativeElement.textContent).not.toContain('Nada marcado neste dia.'); contexto.janela.set(chaveDaJanela([1], '2026-12-27', '2027-02-06')); contexto.janelaDasContas.set('2026-12|2027-02'); contexto.fixture.detectChanges();
     expect(contexto.fixture.nativeElement.textContent).toContain('Nada marcado neste dia.');
   });
   it('não recarrega metas quando somente a coleção muda', async () => { const contexto = await criar(); contexto.carregarMetas.mockImplementation(() => { contexto.metas(); return Promise.resolve(); }); contexto.ids.set([1, 2]); contexto.fixture.detectChanges(); await contexto.fixture.whenStable(); const chamadas = contexto.carregarMetas.mock.calls.length; contexto.metas.set([]); contexto.fixture.detectChanges(); await contexto.fixture.whenStable(); expect(contexto.carregarMetas).toHaveBeenCalledTimes(chamadas); });
+  it('carrega as contas da janela com Pessoal e não carrega só com Trabalho', async () => {
+    const contexto = await criar();
+    expect(contexto.carregarContas).toHaveBeenCalledWith('2026-11', '2027-01');
+    contexto.pessoalNaSelecao.set(false); contexto.fixture.detectChanges();
+    const chamadas = contexto.carregarContas.mock.calls.length;
+    contexto.fixture.componentInstance.andar(1); contexto.fixture.detectChanges();
+    expect(contexto.carregarContas).toHaveBeenCalledTimes(chamadas);
+  });
+  it('mostra o valor pago da conta na agenda', async () => {
+    const contexto = await criar();
+    contexto.contasDaJanela.set([
+      {
+        id: 7,
+        espacoId: 1,
+        descricao: 'Aluguel',
+        valor: 2100,
+        valorVaria: false,
+        categoriaId: 1,
+        diaVencimento: 10,
+        primeiroMes: '2026-01',
+        ultimoMes: null,
+        pagamentos: [{ mes: '2026-12', lancamentoId: 1, valor: 1990, data: '2026-12-10' }],
+        criadoEm: '',
+        atualizadoEm: '',
+      },
+    ]);
+    contexto.fixture.componentInstance.trocarVista('agenda');
+    contexto.fixture.detectChanges();
+    expect(contexto.fixture.nativeElement.textContent).toContain('R$ 1.990,00, paga');
+  });
+  it('não fica pronto com a janela de contas de outro período', async () => {
+    const contexto = await criar();
+    contexto.janelaDasContas.set('2026-05|2026-06');
+    contexto.fixture.detectChanges();
+    expect(contexto.fixture.componentInstance.pronto()).toBe(false);
+  });
+  it('abre a conta do calendário e descreve as contas na ajuda', async () => {
+    const contexto = await criar();
+    contexto.fixture.componentInstance.abrirItem({ chave: 'conta:7:2026-12', tipo: 'conta', id: 7, espacoId: 1, titulo: 'Aluguel', data: '2026-12-10', hora: null, fim: null, local: null, repeticao: null, valor: 2100, paga: false });
+    expect(contexto.abrirConta).toHaveBeenCalledWith(7);
+    expect(contexto.fixture.nativeElement.textContent).toContain('metas e contas');
+  });
 });

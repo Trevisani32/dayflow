@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, inject, input, output } from '@angular/core';
 import { ItemDoCalendario, GrupoDaAgenda, textoDaRepeticao } from '../../core/calendario/itens-do-calendario';
 import { EspacosService } from '../../core/espacos/espacos.service';
+import { textoDaQuantia } from '../../core/metas/quantias';
 
 @Component({
   selector: 'app-agenda',
@@ -16,6 +17,7 @@ export class Agenda {
   hora(item: ItemDoCalendario): string {
     if (item.tipo === 'meta') return 'Meta';
     if (item.tipo === 'prazo') return 'Prazo';
+    if (item.tipo === 'conta') return 'Conta';
     return item.hora ?? 'Dia todo';
   }
 
@@ -28,4 +30,5 @@ export class Agenda {
   }
 
   textoDaRepeticao = textoDaRepeticao;
+  textoDaQuantia = textoDaQuantia;
 }

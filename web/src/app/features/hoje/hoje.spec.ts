@@ -11,6 +11,7 @@ import { Atividade } from '../../core/atividades/atividade';
 import { AuthService } from '../../core/auth/auth.service';
 import { SelecaoDeEspaco } from '../../core/espacos/selecao-de-espaco';
 import { EspacosService } from '../../core/espacos/espacos.service';
+import { FinancasService } from '../../core/financas/financas.service';
 import { Relogio } from '../../core/tempo/relogio';
 import type { Meta } from '../../core/metas/meta';
 import { MetasService } from '../../core/metas/metas.service';
@@ -20,6 +21,7 @@ import { PaineisDeAtividade } from '../atividades/paineis-de-atividade';
 import { PaineisDeEvento } from '../calendario/paineis-de-evento';
 import { PaineisDeAviso } from '../avisos/paineis-de-aviso';
 import { PaineisDeMeta } from '../metas/paineis-de-meta';
+import { PaineisDeFinancas } from '../financas/paineis-de-financas';
 import { Hoje } from './hoje';
 
 function atividade(parcial: Partial<Atividade> = {}): Atividade {
@@ -88,6 +90,17 @@ describe('Hoje', () => {
     idsMetas: WritableSignal<string | null>;
     carregarMetas: ReturnType<typeof vi.fn>;
     paineisDeMeta: { abrir: ReturnType<typeof vi.fn> };
+    idsSelecionados: WritableSignal<readonly number[] | null>;
+    financas: {
+      contasDaJanela: WritableSignal<readonly unknown[]>;
+      movimentoDoMesAtual: WritableSignal<{ mes: string; receitas: number; despesas: number }>;
+      pessoalNaSelecao: WritableSignal<boolean>;
+      estadoDaJanela: WritableSignal<string>;
+      estadoDoResumo: WritableSignal<string>;
+      carregarCategorias: ReturnType<typeof vi.fn>;
+      carregarContas: ReturnType<typeof vi.fn>;
+      carregarResumo: ReturnType<typeof vi.fn>;
+    };
   } {
     const atividades = signal(lista);
     const ocorrencias = signal<readonly Ocorrencia[]>([]);
@@ -113,11 +126,22 @@ describe('Hoje', () => {
     const carregarMetas = vi.fn(() => Promise.resolve());
     const paineisDeAviso = { abrir: vi.fn() };
     const paineisDeMeta = { abrir: vi.fn() };
+    const idsSelecionados = signal<readonly number[] | null>([1]);
+    const financas = {
+      contasDaJanela: signal<readonly unknown[]>([]),
+      movimentoDoMesAtual: signal({ mes: '2026-12', receitas: 0, despesas: 0 }),
+      pessoalNaSelecao: signal(true),
+      estadoDaJanela: signal('pronto'),
+      estadoDoResumo: signal('pronto'),
+      carregarCategorias: vi.fn(),
+      carregarContas: vi.fn(),
+      carregarResumo: vi.fn(),
+    };
     TestBed.configureTestingModule({
       imports: [Hoje],
       providers: [
         { provide: AuthService, useValue: { usuario: signal({ nome: 'Dono da Casa' }) } },
-        { provide: SelecaoDeEspaco, useValue: { idsSelecionados: signal([1]) } },
+        { provide: SelecaoDeEspaco, useValue: { idsSelecionados } },
         {
           provide: EspacosService,
           useValue: {
@@ -153,6 +177,8 @@ describe('Hoje', () => {
         { provide: PaineisDeEvento, useValue: { abrir: vi.fn() } },
         { provide: PaineisDeAviso, useValue: paineisDeAviso },
         { provide: PaineisDeMeta, useValue: paineisDeMeta },
+        { provide: FinancasService, useValue: financas },
+        { provide: PaineisDeFinancas, useValue: { abrirConta: vi.fn(), abrirPagamento: vi.fn() } },
         provideRouter([]),
         { provide: Confete, useValue: confete },
         { provide: AvisoRapido, useValue: aviso },
@@ -160,7 +186,7 @@ describe('Hoje', () => {
     });
     const fixture = TestBed.createComponent(Hoje);
     fixture.detectChanges();
-    return { fixture, mover, nova, agora, ocorrencias, janela, estadoEventos, carregarEventos, confete, aviso, avisos, estadoAvisos, idsAvisos, carregarAvisos, fixarAviso, paineisDeAviso, metas, estadoMetas, idsMetas, carregarMetas, paineisDeMeta };
+    return { fixture, mover, nova, agora, ocorrencias, janela, estadoEventos, carregarEventos, confete, aviso, avisos, estadoAvisos, idsAvisos, carregarAvisos, fixarAviso, paineisDeAviso, metas, estadoMetas, idsMetas, carregarMetas, paineisDeMeta, idsSelecionados, financas };
   }
 
   it.each([
@@ -373,6 +399,43 @@ describe('Hoje', () => {
     expect(fixture.nativeElement.querySelector('.meta-an circle.prog')?.getAttribute('stroke-dasharray')).toBe('33.3 100');
   });
   it('abre a meta ao clicar no anel', () => { const { fixture, metas, paineisDeMeta } = criar(); metas.set([meta()]); fixture.detectChanges(); (fixture.nativeElement.querySelector('.meta-an') as HTMLButtonElement).click(); expect(paineisDeMeta.abrir).toHaveBeenCalledWith(1); });
+  it('mostra contas e o resumo financeiro quando Pessoal está selecionado', () => {
+    const { fixture, financas } = criar();
+    financas.movimentoDoMesAtual.set({ mes: '2026-12', receitas: 1000, despesas: 250 });
+    fixture.detectChanges();
+    expect(fixture.nativeElement.textContent).toContain('Contas a vencer');
+    expect(fixture.nativeElement.textContent).toContain('Dez até agora');
+    expect(fixture.nativeElement.textContent).toContain('Receitas');
+    expect(fixture.nativeElement.textContent).toContain('Despesas');
+    expect(fixture.nativeElement.textContent).toContain('Resultado');
+  });
+  it('nao mostra trilhas vazias no resumo financeiro', () => {
+    const { fixture } = criar();
+    expect(fixture.nativeElement.querySelectorAll('.barras .t')).toHaveLength(0);
+    expect(fixture.nativeElement.querySelectorAll('.barras .r > span:nth-child(2)')).toHaveLength(3);
+  });
+  it('pede a janela de hoje menos três a hoje mais sete atravessando o mês', () => {
+    const { financas } = criar([], new Date('2026-12-29T15:00:00Z'));
+    expect(financas.carregarContas).toHaveBeenCalledWith('2026-12', '2027-01');
+  });
+  it('calcula o resultado financeiro como receitas menos despesas', () => {
+    const { fixture, financas } = criar();
+    financas.movimentoDoMesAtual.set({ mes: '2026-12', receitas: 1000, despesas: 250 });
+    fixture.detectChanges();
+    expect(fixture.nativeElement.textContent).toContain('R$ 750,00');
+    expect(fixture.nativeElement.textContent).not.toContain('−R$ 750,00');
+  });
+  it('não mostra os blocos financeiros sem Pessoal', () => {
+    const { fixture, financas, idsSelecionados } = criar();
+    idsSelecionados.set([2]); financas.pessoalNaSelecao.set(false); fixture.detectChanges();
+    expect(fixture.nativeElement.textContent).not.toContain('Contas a vencer');
+    expect(fixture.nativeElement.textContent).not.toContain('até agora');
+  });
+  it('mostra o vazio das contas depois da janela pronta', () => {
+    const { fixture, financas } = criar();
+    financas.estadoDaJanela.set('pronto'); fixture.detectChanges();
+    expect(fixture.nativeElement.textContent).toContain('Nada vencendo nos próximos 7 dias.');
+  });
   it('espera a resposta das metas antes do vazio', () => { const { fixture, estadoMetas, idsMetas } = criar(); estadoMetas.set('carregando'); fixture.detectChanges(); expect(fixture.nativeElement.textContent).not.toContain('Nenhuma meta neste espaço.'); estadoMetas.set('pronto'); idsMetas.set('1'); fixture.detectChanges(); expect(fixture.nativeElement.textContent).toContain('Nenhuma meta neste espaço.'); });
   it('mostra só avisos fixados vigentes selecionados, em mural mini e na ordem', () => {
     const { fixture } = criar([], undefined, [

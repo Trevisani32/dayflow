@@ -6,6 +6,7 @@ import { NAVEGACAO } from '../../layout/navegacao';
 const DESCRICOES: Readonly<Record<string, string>> = {
   '/avisos': 'Recados do mural',
   '/checklists': 'Compras, malas, documentos',
+  '/financas': 'Gastos, contas e orçamento',
   '/configuracao': 'Pessoas, senhas e espaços',
   '/aparencia': 'Tema, cores e fontes',
 };

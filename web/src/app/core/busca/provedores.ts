@@ -7,11 +7,13 @@ import { ProvedorDeEspacos } from './provedor-de-espacos';
 import { ProvedorDeEventos } from './provedor-de-eventos';
 import { ProvedorDeListas } from './provedor-de-listas';
 import { ProvedorDeMetas } from './provedor-de-metas';
+import { ProvedorDeFinancas } from './provedor-de-financas';
 import { ProvedorDeTelas } from './provedor-de-telas';
 
 export const PROVEDORES: readonly Type<ProvedorDaBusca>[] = [
   ProvedorDeAtividades,
   ProvedorDeMetas,
+  ProvedorDeFinancas,
   ProvedorDeEventos,
   ProvedorDeAvisos,
   ProvedorDeListas,

@@ -92,6 +92,11 @@
   box-shadow: 0 0 0 2px var(--ink);
 }
 
+.barras .r{display:grid;grid-template-columns:9em minmax(0,1fr) auto;gap:10px;align-items:center;font-size:14px;padding:5px 0}
+.barras .t{height:12px;background:var(--soft);border-radius:99px;overflow:hidden}
+.barras .r b{font-variant-numeric:tabular-nums;white-space:nowrap;text-align:right}
+.barras .r b.pos { color: var(--ok); }
+
 @media (max-width: 600px) {
   .semana {
     gap: 4px;
@@ -118,3 +123,5 @@
     height: 7px;
   }
 }
+
+@media (max-width:600px){.barras .r{grid-template-columns:7em minmax(0,1fr) auto}}
