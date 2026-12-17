@@ -88,4 +88,22 @@ describe('ProvedorDeAcoes', () => {
     itens.find((item) => item.id === 'acao:categorias')!.executar();
     expect(navegar).toHaveBeenCalledWith(['/configuracao'], { queryParams: { secao: 'categorias' } });
   });
+  it('acha Notificações por todos os termos de lembrete', async () => {
+    const provedor = TestBed.inject(ProvedorDeAcoes);
+    const lembretes = await firstValueFrom(provedor.itens('lembretes'));
+    const push = await firstValueFrom(provedor.itens('push'));
+    const resumo = await firstValueFrom(provedor.itens('resumo do dia'));
+    const avisar = await firstValueFrom(provedor.itens('avisar'));
+
+    expect(lembretes.map((item) => item.id)).toContain('acao:notificacoes');
+    expect(push.map((item) => item.id)).toContain('acao:notificacoes');
+    expect(resumo.map((item) => item.id)).toContain('acao:notificacoes');
+    expect(avisar.map((item) => item.id)).toContain('acao:notificacoes');
+  });
+  it('navega para Notificações com a seção correta', async () => {
+    const itens = await firstValueFrom(TestBed.inject(ProvedorDeAcoes).itens('lembretes'));
+    itens.find((item) => item.id === 'acao:notificacoes')!.executar();
+
+    expect(navegar).toHaveBeenCalledWith(['/configuracao'], { queryParams: { secao: 'notificacoes' } });
+  });
 });

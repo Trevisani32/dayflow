@@ -39,8 +39,8 @@ export class Shell {
   }
 
   private criarPilula(): Promise<void> {
-    return import('../cronometro/pilula-do-cronometro').then((m) => {
-      if (!this.destruir.destroyed) this.contenedor.createComponent(m.PilulaDoCronometro);
+    return import('../complemento/complemento-do-shell').then((m) => {
+      if (!this.destruir.destroyed) this.contenedor.createComponent(m.ComplementoDoShell);
     });
   }
 

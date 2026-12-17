@@ -8,7 +8,7 @@ const DESCRICOES: Readonly<Record<string, string>> = {
   '/avisos': 'Recados do mural',
   '/checklists': 'Compras, malas, documentos',
   '/financas': 'Gastos, contas e orçamento',
-  '/configuracao': 'Pessoas, senhas e espaços',
+  '/configuracao': 'Conta, espaços e notificações',
   '/aparencia': 'Tema, cores e fontes',
 };
 

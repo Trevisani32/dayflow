@@ -15,10 +15,11 @@ import { PainelLateral } from '../../shared/painel/painel';
 import { TrabalhoPainel } from './paineis/trabalho/trabalho';
 import { TrocarSenhaPainel } from './paineis/trocar-senha/trocar-senha';
 import { BlocoDeCategorias } from './categorias/categorias';
+import { BlocoDeNotificacoes } from './notificacoes/notificacoes';
 
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [Icone, BlocoDeCategorias],
+  imports: [Icone, BlocoDeCategorias, BlocoDeNotificacoes],
   templateUrl: './configuracao.html',
 })
 export class Configuracao implements OnInit, AfterViewInit {
@@ -29,8 +30,10 @@ export class Configuracao implements OnInit, AfterViewInit {
   private readonly aviso = inject(AvisoRapido);
   readonly espacos = inject(EspacosService);
   private readonly categorias = viewChild(BlocoDeCategorias);
+  private readonly notificacoes = viewChild(BlocoDeNotificacoes);
   private vistaPronta = false;
   private focarCategorias = false;
+  private focarNotificacoes = false;
 
   ngOnInit(): void {
     const alvo = this.rota.snapshot.queryParamMap.get('painel');
@@ -44,7 +47,8 @@ export class Configuracao implements OnInit, AfterViewInit {
         replaceUrl: true,
       });
     this.rota.queryParamMap.subscribe((parametros) => {
-      if (parametros.get('secao') !== 'categorias') return;
+      const secao = parametros.get('secao');
+      if (secao !== 'categorias' && secao !== 'notificacoes') return;
       // A limpeza da URL é outra navegação, e o shell foca o h1 ao fim de cada uma:
       // o título das categorias só recebe o foco depois dela.
       void this.router
@@ -55,7 +59,8 @@ export class Configuracao implements OnInit, AfterViewInit {
           replaceUrl: true,
         })
         .then(() => {
-          this.focarCategorias = true;
+          this.focarCategorias = secao === 'categorias';
+          this.focarNotificacoes = secao === 'notificacoes';
           this.focarQuandoPronto();
         });
     });
@@ -90,10 +95,12 @@ export class Configuracao implements OnInit, AfterViewInit {
   }
 
   private focarQuandoPronto(): void {
-    if (!this.vistaPronta || !this.focarCategorias) return;
+    if (!this.vistaPronta || (!this.focarCategorias && !this.focarNotificacoes)) return;
     queueMicrotask(() => {
-      this.categorias()?.focarTitulo();
+      if (this.focarCategorias) this.categorias()?.focarTitulo();
+      if (this.focarNotificacoes) this.notificacoes()?.focarTitulo();
       this.focarCategorias = false;
+      this.focarNotificacoes = false;
     });
   }
 }

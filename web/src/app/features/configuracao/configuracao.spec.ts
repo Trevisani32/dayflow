@@ -10,6 +10,8 @@ import { AuthService } from '../../core/auth/auth.service';
 import { Espaco, PALETA_DE_TRABALHOS } from '../../core/espacos/espaco';
 import { EspacosService } from '../../core/espacos/espacos.service';
 import { FinancasService } from '../../core/financas/financas.service';
+import { AparelhoDePush } from '../../core/lembretes/aparelho-de-push';
+import { LembretesService } from '../../core/lembretes/lembretes.service';
 import { AvisoRapido } from '../../shared/aviso-rapido/aviso-rapido';
 import { DADOS_DO_PAINEL, PainelLateral } from '../../shared/painel/painel';
 import { Configuracao } from './configuracao';
@@ -92,6 +94,11 @@ describe('Configuração', () => {
           },
         },
         { provide: PaineisDeFinancas, useValue: { abrirCategoria: vi.fn() } },
+        {
+          provide: LembretesService,
+          useValue: { configuracao: signal(null), erro: signal(false), carregar: vi.fn(), mudar: vi.fn() },
+        },
+        { provide: AparelhoDePush, useValue: { estado: signal('carregando'), enviando: signal(false), avaliar: vi.fn() } },
       ],
     });
     http = TestBed.inject(HttpTestingController);
@@ -194,6 +201,11 @@ describe('Configuração', () => {
     const texto = abrirTela().nativeElement.textContent as string;
     expect(texto.indexOf('Seus espaços')).toBeLessThan(texto.indexOf('Categorias das finanças'));
   });
+  it('mostra o bloco de notificações entre os espaços e as categorias', () => {
+    const texto = abrirTela().nativeElement.textContent as string;
+    expect(texto.indexOf('Seus espaços')).toBeLessThan(texto.indexOf('Notificações'));
+    expect(texto.indexOf('Notificações')).toBeLessThan(texto.indexOf('Categorias das finanças'));
+  });
   it('foca as categorias da query e limpa o parâmetro', async () => {
     parametrosDaQuery.next(convertToParamMap({ secao: 'categorias' }));
     const fixture = abrirTela();
@@ -226,6 +238,17 @@ describe('Configuração', () => {
     await fixture.whenStable();
     await new Promise((fim) => setTimeout(fim));
     expect(document.activeElement?.id).toBe('cats-t');
+    expect(TestBed.inject(Router).navigate).toHaveBeenCalledWith(
+      [],
+      expect.objectContaining({ queryParams: { secao: null } }),
+    );
+  });
+  it('foca notificações da query e limpa o parâmetro', async () => {
+    parametrosDaQuery.next(convertToParamMap({ secao: 'notificacoes' }));
+    const fixture = abrirTela();
+    await fixture.whenStable();
+    await new Promise((fim) => setTimeout(fim));
+    expect(document.activeElement?.id).toBe('notif-t');
     expect(TestBed.inject(Router).navigate).toHaveBeenCalledWith(
       [],
       expect.objectContaining({ queryParams: { secao: null } }),
