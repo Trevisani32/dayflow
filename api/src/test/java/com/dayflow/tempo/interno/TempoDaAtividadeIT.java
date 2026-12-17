@@ -93,7 +93,8 @@ class TempoDaAtividadeIT extends IntegracaoBase {
         assertThat(api.delete(usuario, "/api/atividades/{id}", atividade)).hasStatus(204);
 
         assertThat(atividadeDoRegistro(registro)).isNull();
-        JsonNode resposta = api.json(api.get(usuario, "/api/tempo/registros?espacos={id}&de=2026-12-16&ate=2026-12-16", espaco));
+        LocalDate hoje = LocalDate.now(relogio);
+        JsonNode resposta = api.json(api.get(usuario, "/api/tempo/registros?espacos={id}&de={de}&ate={ate}", espaco, hoje, hoje));
         assertThat(resposta.get(0).get("atividadeTitulo").isNull()).isTrue();
     }
 
