@@ -185,7 +185,17 @@ Módulo próprio, bem menor que o Flux, que reaproveita o código dele (ver abai
 - O sistema é um **PWA**, instalável na tela inicial do celular, com o service worker
   do Angular.
 - Os dados não ficam offline: o sistema precisa de conexão.
-- Notificações push e o resumo do dia voltaram para a Fatia 08 (ADR 0011).
+- Lembretes por push no aparelho e resumo do dia (ver Lembretes; ADR 0014). No iPhone e no iPad, só com o DayFlow instalado na tela de início.
+
+### Lembretes (2026-12-17)
+
+- Ativados por aparelho em Configuração → Notificações; as escolhas valem para todos os aparelhos da pessoa.
+- Eventos do calendário (com as repetições): 5, 15, 30 ou 60 minutos antes; os de dia inteiro, no dia.
+- Prazos das atividades não concluídas, contas fixas a vencer ainda não pagas e prazos das metas ativas: no dia ou na véspera, num horário escolhido. Prazo de atividade com hora avisa 1 hora antes.
+- Resumo do dia no horário escolhido, com os eventos, prazos, contas e metas de hoje; o toque abre o Hoje. Dia sem nada não manda resumo.
+- Lembretes chegam só do que a pessoa vê; trabalhos arquivados não lembram. Valores das contas não aparecem na notificação.
+- Sair da conta desliga as notificações daquele aparelho.
+- Padrões: eventos 15 minutos antes, atividades no dia, contas e metas na véspera, lembretes às 8h e resumo às 7h.
 
 ### Desempenho (2026-12-08)
 
@@ -287,6 +297,7 @@ Antes chamada Família. Reúne o que se ajusta uma vez e raramente muda:
 - **Seus espaços:** o Pessoal e os trabalhos, com criar, editar, arquivar e reativar.
 - **Categorias das finanças:** despesas e receitas em abas, com o uso de cada uma
   (lançamentos no mês, contas fixas e orçamento) e as arquivadas recolhidas no fim.
+- **Notificações:** ativar neste aparelho e escolher os lembretes e o resumo do dia.
 
 ### Aparência (2026-12-08)
 
@@ -336,7 +347,7 @@ Cada fatia entrega uma parte usável e testada de ponta a ponta. Cada entrega na
 | 05 | **Metas e sonhos:** etapas, metas numéricas e gráfico de evolução | feita |
 | 06 | **Finanças:** categorias em dois níveis, lançamentos, contas fixas no calendário e no Hoje, orçamento e gráficos | feita |
 | 07 | **Painel e desempenho:** Hoje consolidado; tela Desempenho com um painel por item (Pessoal e cada trabalho); registro de tempo com cronômetro | feita |
-| 08 | **Lembretes:** push no celular e resumo do dia | — |
+| 08 | **Lembretes:** push no celular e resumo do dia | feita |
 | 09 | **Espaço do casal:** convite entre duas contas, espaço compartilhado, responsável nas atividades, autor nos avisos, finanças do casal com "pago por". Ordem a definir | adiado |
 
 ## Fora do escopo (por enquanto)
