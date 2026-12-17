@@ -132,6 +132,12 @@ codigo 2 bash "$BIN/gerar-env.sh" --url-base https://dayflow.exemplo.com --remet
 printf 'usuario@exemplo.com\n' | bash "$BIN/gravar-segredo.sh" smtp-usuario >/dev/null
 printf 'senha-ficticia-de-teste-123\n' | bash "$BIN/gravar-segredo.sh" smtp-senha >/dev/null
 antes_app="$(sha256sum "$DAYFLOW_SEGREDOS/app.env")"; codigo 2 bash -c "printf 'tem espaço\\n' | bash '$BIN/gravar-segredo.sh' smtp-senha" >/dev/null; igual "$(sha256sum "$DAYFLOW_SEGREDOS/app.env")" "$antes_app" 'segredo inválido alterou app.env'
+codigo 0 bash "$BIN/gravar-segredo.sh" vapid >/dev/null
+publica="$(grep '^VAPID_CHAVE_PUBLICA=' "$DAYFLOW_SEGREDOS/app.env" | cut -d= -f2-)"; [[ "$publica" =~ ^B[A-Za-z0-9_-]{86}$ ]] || falhar 'chave pública VAPID'
+grep -q '^VAPID_CHAVE_PRIVADA=[A-Za-z0-9_-]\{90,\}$' "$DAYFLOW_SEGREDOS/app.env" || falhar 'chave privada VAPID'
+antes_app="$(sha256sum "$DAYFLOW_SEGREDOS/app.env")"; codigo 2 bash "$BIN/gravar-segredo.sh" vapid >/dev/null; igual "$(sha256sum "$DAYFLOW_SEGREDOS/app.env")" "$antes_app" 'vapid sem --trocar alterou app.env'
+codigo 0 bash "$BIN/gravar-segredo.sh" vapid --trocar >/dev/null; [[ "$(grep -c '^VAPID_CHAVE_' "$DAYFLOW_SEGREDOS/app.env")" == 2 ]] || falhar 'chaves VAPID duplicadas'
+nao_contem "$(bash "$BIN/gravar-segredo.sh" vapid --trocar 2>&1)" "$(grep '^VAPID_CHAVE_PRIVADA=' "$DAYFLOW_SEGREDOS/app.env" | cut -d= -f2-)" 'vapid mostrou a chave'
 age-keygen -pq=false -o "$T/chave.age" >/dev/null; age-keygen -y "$T/chave.age" | bash "$BIN/gravar-segredo.sh" destinatario-backup >/dev/null
 igual "$(stat -c '%a' "$DAYFLOW_SEGREDOS")" 700 'permissão dos segredos'; igual "$(stat -c '%a' "$DAYFLOW_SEGREDOS/app.env")" 600 'permissão do app.env'; igual "$(stat -c '%a' "$DAYFLOW_ESTADO/tag.env")" 600 'permissão do tag.env'; igual "$(stat -c '%a' "$DAYFLOW_BACKUPS")" 700 'permissão dos backups'
 redes_docker="$(docker network ls -q | while read -r rede; do docker network inspect "$rede" --format '{{range .IPAM.Config}}{{.Subnet}}{{end}}'; done)"

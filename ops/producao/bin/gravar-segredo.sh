@@ -6,7 +6,11 @@ DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 source "$DIR/comum.sh"
 
 nome="${1:-}"
-case "$nome" in smtp-usuario|smtp-senha|par-backup|tunel-token|destinatario-backup) ;; *) erro 'uso: gravar-segredo.sh <smtp-usuario|smtp-senha|par-backup|tunel-token|destinatario-backup>'; exit 2 ;; esac
+case "$nome" in smtp-usuario|smtp-senha|par-backup|tunel-token|destinatario-backup|vapid) ;; *) erro 'uso: gravar-segredo.sh <smtp-usuario|smtp-senha|par-backup|tunel-token|destinatario-backup|vapid [--trocar]>'; exit 2 ;; esac
+if [[ "$nome" == vapid ]]; then
+  shift
+  exec bash "$DIR/gerar-vapid.sh" "$@"
+fi
 printf '%s' 'Cole o valor e tecle Enter: ' >&2
 IFS= read -r -s valor
 printf '\n' >&2

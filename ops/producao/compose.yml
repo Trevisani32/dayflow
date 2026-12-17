@@ -38,6 +38,8 @@ services:
       MAIL_SENHA: ${MAIL_SENHA:-}
       MAIL_AUTENTICACAO: ${MAIL_AUTENTICACAO:-true}
       MAIL_STARTTLS: ${MAIL_STARTTLS:-true}
+      VAPID_CHAVE_PUBLICA: ${VAPID_CHAVE_PUBLICA:-}
+      VAPID_CHAVE_PRIVADA: ${VAPID_CHAVE_PRIVADA:-}
       TZ: America/Sao_Paulo
       JAVA_TOOL_OPTIONS: -Xmx${API_XMX:-512m}
     depends_on: { db: { condition: service_healthy } }
