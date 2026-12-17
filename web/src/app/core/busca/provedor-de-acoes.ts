@@ -90,6 +90,15 @@ export class ProvedorDeAcoes implements ProvedorDaBusca {
         executar: () => void this.router.navigate(['/configuracao'], { queryParams: { secao: 'categorias' } }),
       },
       {
+        id: 'acao:notificacoes',
+        grupo: 'acoes',
+        titulo: 'Notificações',
+        icone: 'config',
+        palavras: ['lembretes', 'push', 'resumo do dia', 'avisar'],
+        executar: () =>
+          void this.router.navigate(['/configuracao'], { queryParams: { secao: 'notificacoes' } }),
+      },
+      {
         id: 'acao:tema',
         grupo: 'acoes',
         titulo: `Usar o tema ${escuro ? 'claro' : 'escuro'}`,

@@ -19,7 +19,7 @@ O servidor precisa de Docker Engine ou Docker Desktop. No Desktop, ele deve inic
 
 ## Layout e instalação
 
-O operador usa os volumes externos `dayflow-operador-estado`, `dayflow-operador-segredos` e `dayflow-operador-backups`; crie-os uma vez com `docker volume create`. No clone de produção, monte a imagem com `docker build -t dayflow-operador:sha-<commit> -f ops/operador/Dockerfile ops` e suba `docker compose -p dayflow-operador -f ops/operador/compose.yml up -d` com `OPERADOR_TAG=sha-<commit>`.
+O operador usa os volumes externos `dayflow-operador-estado`, `dayflow-operador-segredos` e `dayflow-operador-backups`; crie-os uma vez com `docker volume create`. No clone de produção, monte a imagem com `docker build -t dayflow-operador:sha-<commit> -f ops/operador/Dockerfile ops` e suba `docker compose -p dayflow-operador -f ops/operador/compose.yml up -d` com `OPERADOR_TAG=sha-<commit>`. Quando `ops/producao`, `ops/tunel` ou `ops/operador` mudam, reconstrua o operador a partir da `main` antes do próximo deploy (a sonda recusa as imagens novas com o código 3).
 
 Os comandos passam pelo operador: `docker exec dayflow-operador dayflow <comando>`. Use `dayflow dc ps` para estado, `dayflow sondar --de-novo` para tentar outra vez uma versão recusada e `dayflow implantar --local <sha>` para voltar a uma versão disponível localmente. Depois de uma reversão manual, apague `estado/implantado` para voltar a acompanhar o canal principal.
 
@@ -33,7 +33,7 @@ Uma migração é aditiva somente se cria tabela, índice não único ou coluna 
 
 ## Segredos e diagnóstico
 
-O dono registra dados confidenciais com `docker exec -it dayflow-operador dayflow segredo <nome>`. O operador não exibe arquivos de segredo. Os códigos do deploy são: 0 concluído, 1 revertido, 2 configuração/uso inválido, 3 operação desatualizada, 4 transitório, 5 backup pré-deploy falhou, 6 trava, 7 reversão falhou, 8 banco alterado, 9 rótulo inválido. A sonda usa também 10 para registro indisponível.
+O dono registra dados confidenciais com `docker exec -it dayflow-operador dayflow segredo <nome>`. As chaves das notificações push são geradas dentro do operador com `docker exec -it dayflow-operador dayflow segredo vapid` (nada é colado nem exibido). Depois de gerar, recrie a API com `docker exec dayflow-operador dayflow dc up -d api`. Sem as chaves, o sistema funciona sem push. `dayflow segredo vapid --trocar` gera outro par: todos os aparelhos precisam ativar as notificações de novo. O operador não exibe arquivos de segredo. Os códigos do deploy são: 0 concluído, 1 revertido, 2 configuração/uso inválido, 3 operação desatualizada, 4 transitório, 5 backup pré-deploy falhou, 6 trava, 7 reversão falhou, 8 banco alterado, 9 rótulo inválido. A sonda usa também 10 para registro indisponível.
 
 Se houver 502 após reinício, aguarde a resolução DNS interna do nginx; para `DAYFLOW_TAG` ausente, use sempre `dayflow dc`; se o pacote estiver privado, torne-o público; se o envio do backup falhar, atualize a URL de escrita; se chegar aviso de operador desatualizado, reconstrua a imagem do operador.
 

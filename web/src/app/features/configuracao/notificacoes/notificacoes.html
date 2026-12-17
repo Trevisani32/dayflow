@@ -1,0 +1,33 @@
+<section class="bloco notif" aria-labelledby="notif-t">
+  <h2 #titulo id="notif-t" tabindex="-1">Notificações</h2>
+  <div class="linha">
+    <div class="txt"><b>Neste aparelho</b><small>{{ textoDoEstado() }}</small></div>
+    @if (aparelho.estado() === 'desativado') {
+      <button type="button" class="btn min" [disabled]="aparelho.enviando()" (click)="aparelho.ativar()">Ativar neste aparelho</button>
+    } @else if (aparelho.estado() === 'ativado') {
+      <button type="button" class="btn sec min" [disabled]="aparelho.enviando()" (click)="aparelho.testar()">Enviar um teste</button
+      ><button type="button" class="btn sec min" [disabled]="aparelho.enviando()" (click)="aparelho.desativar()">Desativar</button>
+    }
+  </div>
+  @if (instrucao(); as texto) { <p class="sub">{{ texto }}</p> }
+  @if (servico.erro() && !servico.configuracao()) {
+    <app-alerta mensagem="Não foi possível carregar as notificações." />
+    <button type="button" class="btn sec min" (click)="servico.carregar()">Tentar de novo</button>
+  } @else {
+    <div class="notif-g">
+      <div class="linha"><label class="chk"><input type="checkbox" [checked]="preferencias().eventos" [disabled]="camposDesabilitados()" (change)="servico.mudar({ eventos: $any($event.target).checked })" />Eventos do calendário</label>
+        <div class="campo"><select aria-label="Antecedência dos eventos" [value]="preferencias().eventosMinutos" [disabled]="camposDesabilitados() || !preferencias().eventos" (change)="mudarAntecedencia($event)">@for (minutos of antecedencias; track minutos) { <option [value]="minutos" [selected]="minutos === preferencias().eventosMinutos">{{ textoDaAntecedencia(minutos) }}</option> }</select></div></div>
+      <div class="linha"><label class="chk"><input type="checkbox" [checked]="preferencias().atividades" [disabled]="camposDesabilitados()" (change)="servico.mudar({ atividades: $any($event.target).checked })" />Prazos das atividades</label>
+        <div class="campo"><select aria-label="Quando avisar dos prazos das atividades" [value]="preferencias().atividadesQuando" [disabled]="camposDesabilitados() || !preferencias().atividades" (change)="mudarQuando('atividadesQuando', $event)"><option value="NO_DIA">No dia</option><option value="NA_VESPERA">Na véspera</option></select></div></div>
+      <div class="linha"><label class="chk"><input type="checkbox" [checked]="preferencias().contas" [disabled]="camposDesabilitados()" (change)="servico.mudar({ contas: $any($event.target).checked })" />Contas a vencer</label>
+        <div class="campo"><select aria-label="Quando avisar das contas" [value]="preferencias().contasQuando" [disabled]="camposDesabilitados() || !preferencias().contas" (change)="mudarQuando('contasQuando', $event)"><option value="NO_DIA">No dia</option><option value="NA_VESPERA">Na véspera</option></select></div></div>
+      <div class="linha"><label class="chk"><input type="checkbox" [checked]="preferencias().metas" [disabled]="camposDesabilitados()" (change)="servico.mudar({ metas: $any($event.target).checked })" />Prazos das metas</label>
+        <div class="campo"><select aria-label="Quando avisar dos prazos das metas" [value]="preferencias().metasQuando" [disabled]="camposDesabilitados() || !preferencias().metas" (change)="mudarQuando('metasQuando', $event)"><option value="NO_DIA">No dia</option><option value="NA_VESPERA">Na véspera</option></select></div></div>
+      <div class="linha"><div class="txt"><b>Horário dos lembretes de data</b><small>Prazos, contas, metas e eventos do dia todo</small></div>
+        <div class="campo"><select aria-label="Horário dos lembretes de data" [value]="preferencias().horaDosLembretes" [disabled]="camposDesabilitados()" (change)="mudarHora('horaDosLembretes', $event)">@for (hora of horas; track hora) { <option [value]="hora" [selected]="hora === preferencias().horaDosLembretes">{{ textoDaHora(hora) }}</option> }</select></div></div>
+      <div class="linha"><label class="chk"><input type="checkbox" [checked]="preferencias().resumo" [disabled]="camposDesabilitados()" (change)="servico.mudar({ resumo: $any($event.target).checked })" />Resumo do dia</label>
+        <div class="campo"><select aria-label="Horário do resumo do dia" [value]="preferencias().horaDoResumo" [disabled]="camposDesabilitados() || !preferencias().resumo" (change)="mudarHora('horaDoResumo', $event)">@for (hora of horas; track hora) { <option [value]="hora" [selected]="hora === preferencias().horaDoResumo">{{ textoDaHora(hora) }}</option> }</select></div></div>
+    </div>
+  }
+  <p class="sub">{{ textoDosAparelhos() }}</p>
+</section>

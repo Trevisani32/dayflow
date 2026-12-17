@@ -11,6 +11,7 @@ import { BuscaRapidaService } from '../../core/busca/busca-rapida.service';
 import { EspacosService } from '../../core/espacos/espacos.service';
 import { SelecaoDeEspaco } from '../../core/espacos/selecao-de-espaco';
 import { Criacao } from '../criar/criacao';
+import { ComplementoDoShell } from '../complemento/complemento-do-shell';
 import { AvisoRapido } from '../../shared/aviso-rapido/aviso-rapido';
 import { Shell } from './shell';
 
@@ -189,7 +190,7 @@ describe('Shell', () => {
 
     await componente.criarPilula();
 
-    expect(criar).toHaveBeenCalled();
+    expect(criar).toHaveBeenCalledWith(ComplementoDoShell);
   });
 
   it('não cria a pílula se o Shell é destruído antes de o import terminar', async () => {
@@ -203,6 +204,6 @@ describe('Shell', () => {
     fixture.destroy();
     await criacaoDaPilula;
 
-    expect(criar).not.toHaveBeenCalled();
+    expect(criar).not.toHaveBeenCalledWith(ComplementoDoShell);
   });
 });

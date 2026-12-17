@@ -63,6 +63,16 @@ app:
     remetente: ${APP_EMAIL_REMETENTE:}
   agendamentos:
     habilitados: true
+  lembretes:
+    chave-publica: ${VAPID_CHAVE_PUBLICA:}
+    chave-privada: ${VAPID_CHAVE_PRIVADA:}
+    contato: ${app.conta.url-base}
+    servicos-permitidos:
+      - https://fcm.googleapis.com
+      - https://*.push.services.mozilla.com
+      - https://web.push.apple.com
+      - https://*.push.apple.com
+      - https://*.notify.windows.com
 springdoc:
   api-docs:
     enabled: false

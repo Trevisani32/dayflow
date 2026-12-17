@@ -6,6 +6,9 @@ services:
     environment:
       APP_CONTA_LIMITEPORIP: "false"
       APP_URL_BASE: http://localhost:8089
+      # Par VAPID fictício, só para o e2e (nunca usado fora dele).
+      VAPID_CHAVE_PUBLICA: BPSNiNRfDKG36xe_QMlIfUWnEb6kfjYpnHIogtcA7aIGzmzI5YNhqOcSr9iP7xZm7EyMi8jHxKxpeO9FyM4LgtE
+      VAPID_CHAVE_PRIVADA: MIGHAgEAMBMGByqGSM49AgEGCCqGSM49AwEHBG0wawIBAQQgOYhvA4LayNOcd9JhTsPlY80CzO33L6B6m1EFondrP96hRANCAAT0jYjUXwyht-sXv0DJSH1FpxG-pH42KZxyKILXAO2iBs5syOWDYajnEq_Yj-8WZuxMjIvIx8SsaXjvRcjOC4LR
       MAIL_HOST: mailpit
       MAIL_PORTA: "1025"
       MAIL_USUARIO: ""
