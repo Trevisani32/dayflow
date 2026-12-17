@@ -1,4 +1,11 @@
 app:
+  lembretes:
+    # Par VAPID fictício, só para testes.
+    chave-publica: BDSQMZxnIe2wG1dLwn7K71-amgvJj3n8RZyTwHhCzbMiroVtICwwd4ck2vg2KibzbJWmeCa_lQEZ0GF0caSgZOk
+    chave-privada: MIGHAgEAMBMGByqGSM49AgEGCCqGSM49AwEHBG0wawIBAQQg7mcKOPJ9JHQYOA7BPLDGZgALsr-js08-HW3qfX3575KhRANCAAQ0kDGcZyHtsBtXS8J-yu9fmpoLyY95_EWck8B4Qs2zIq6FbSAsMHeHJNr4Niom82yVpngmv5UBGdBhdHGkoGTp
+    contato: https://dayflow.teste.local
+    servicos-permitidos: [http://localhost]
+    tempo-do-pedido: 2s
   jwt:
     segredo: teste-segredo-ficticio-com-mais-de-32-bytes
   renovacao:

@@ -1,6 +1,7 @@
 package com.dayflow.atividades.interno;
 
 import java.time.Instant;
+import java.time.LocalDate;
 import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
@@ -49,6 +50,11 @@ interface AtividadeRepository extends Repository<Atividade, Long> {
                                         @Param("feito") ColunaDaAtividade feito,
                                         @Param("desde") Instant desde, @Param("ate") Instant ate,
                                         Pageable pagina);
+
+    @Query("select a from Atividade a where a.espacoId in :espacos and a.coluna <> :feito and a.prazo between :de and :ate order by a.prazo, a.id")
+    List<Atividade> abertasComPrazoEntre(@Param("espacos") Collection<Long> espacos,
+                                         @Param("feito") ColunaDaAtividade feito,
+                                         @Param("de") LocalDate de, @Param("ate") LocalDate ate);
 
     @Query("select a.id, a.titulo from Atividade a where a.id in :ids")
     List<Object[]> titulos(@Param("ids") Collection<Long> ids);

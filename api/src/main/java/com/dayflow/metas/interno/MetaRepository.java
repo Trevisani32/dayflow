@@ -1,6 +1,7 @@
 package com.dayflow.metas.interno;
 
 import java.time.Instant;
+import java.time.LocalDate;
 import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
@@ -40,6 +41,11 @@ interface MetaRepository extends Repository<Meta, Long> {
     @Query("select m from Meta m where m.espacoId in :espacos and m.tituloBusca like :padrao escape '!' "
             + "order by m.atualizadoEm desc, m.id desc")
     List<Meta> buscar(@Param("espacos") Collection<Long> espacos, @Param("padrao") String padrao, Pageable pagina);
+
+    @Query("select m from Meta m where m.espacoId in :espacos and m.situacao = :ativa and m.prazo between :de and :ate order by m.prazo, m.id")
+    List<Meta> ativasComPrazoEntre(@Param("espacos") Collection<Long> espacos,
+                                   @Param("ativa") SituacaoDaMeta ativa,
+                                   @Param("de") LocalDate de, @Param("ate") LocalDate ate);
 
     @Query(value = "select 1 from pg_advisory_xact_lock(hashtextextended('dayflow:metas:' || CAST(:usuarioId AS text), 0))",
             nativeQuery = true)
