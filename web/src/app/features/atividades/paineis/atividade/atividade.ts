@@ -4,8 +4,10 @@ import {
   Injector,
   afterNextRender,
   computed,
+  effect,
   inject,
   signal,
+  untracked,
 } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { MatDialogRef } from '@angular/material/dialog';
@@ -21,6 +23,11 @@ import { Checklist } from '../../../../shared/checklist/checklist';
 import { Confete } from '../../../../shared/confete/confete';
 import { Icone } from '../../../../shared/icone/icone';
 import { DADOS_DO_PAINEL } from '../../../../shared/painel/painel';
+import { CronometroService } from '../../../../core/tempo/cronometro.service';
+import { TempoService } from '../../../../core/tempo/tempo.service';
+import type { RegistroDeTempo } from '../../../../core/tempo/tempo';
+import { textoDosMinutos } from '../../../../core/tempo/formatos';
+import { PaineisDeTempo } from '../../../tempo/paineis-de-tempo';
 
 interface Dados {
   readonly id: number;
@@ -32,6 +39,7 @@ type CampoDaAtividade = 'titulo' | 'espacoId' | 'prazo' | 'prazoHora' | 'etiquet
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [Alerta, Checklist, Icone, ReactiveFormsModule],
   templateUrl: './atividade.html',
+  styleUrl: './atividade.scss',
 })
 export class AtividadePainel {
   private readonly dados = inject(DADOS_DO_PAINEL) as Dados;
@@ -41,6 +49,9 @@ export class AtividadePainel {
   private readonly aviso = inject(AvisoRapido);
   private readonly confete = inject(Confete);
   private readonly injetor = inject(Injector);
+  readonly tempo = inject(TempoService);
+  readonly cronometro = inject(CronometroService);
+  private readonly paineisDeTempo = inject(PaineisDeTempo);
   readonly avulsa = signal<Atividade | null>(null);
   readonly erroCarregamento = signal(false);
   readonly erro = signal<string | null>(null);
@@ -49,6 +60,9 @@ export class AtividadePainel {
   readonly confirmando = signal(false);
   readonly colunas = COLUNAS;
   readonly atividade = computed(() => this.atividades.porId(this.dados.id) ?? this.avulsa());
+  readonly registros = signal<readonly RegistroDeTempo[]>([]);
+  readonly totalDeMinutos = signal(0);
+  private pedidoDoTempo = 0;
   readonly formulario = inject(FormBuilder).group({
     titulo: ['', [Validators.required, Validators.maxLength(120)]],
     descricao: ['', Validators.maxLength(2000)],
@@ -60,6 +74,11 @@ export class AtividadePainel {
 
   constructor() {
     if (!this.atividades.porId(this.dados.id)) void this.carregar();
+    effect(() => {
+      this.tempo.versao();
+      const atividade = this.atividade();
+      if (atividade) untracked(() => void this.carregarTempo(atividade.id));
+    });
   }
 
   cor(): string {
@@ -225,11 +244,37 @@ export class AtividadePainel {
     this.confirmando.set(false);
   }
 
+  cronometrar(atividade: Atividade): void { void this.cronometro.iniciar(atividade.espacoId, atividade.id); }
+  informar(atividade: Atividade): void {
+    this.referencia.close();
+    this.paineisDeTempo.abrirRegistro({ atividadeId: atividade.id, atividadeTitulo: atividade.titulo, espacoId: atividade.espacoId });
+  }
+  editarRegistro(registro: RegistroDeTempo): void {
+    this.referencia.close();
+    this.paineisDeTempo.abrirEdicao(registro);
+  }
+  rotuloDeEditar(registro: RegistroDeTempo): string { return `Editar o registro de ${registro.dia.split('-').reverse().join('/')}, ${textoDosMinutos(registro.minutos)}`; }
+  textoDosMinutos = textoDosMinutos;
+
   private async carregar(): Promise<void> {
     try {
       this.avulsa.set(await this.atividades.obter(this.dados.id));
     } catch {
       this.erroCarregamento.set(true);
+    }
+  }
+
+  private async carregarTempo(id: number): Promise<void> {
+    const pedido = ++this.pedidoDoTempo;
+    try {
+      const resposta = await this.tempo.daAtividade(id);
+      if (pedido !== this.pedidoDoTempo) return;
+      this.registros.set(resposta.registros);
+      this.totalDeMinutos.set(resposta.minutos);
+    } catch {
+      if (pedido !== this.pedidoDoTempo) return;
+      this.registros.set([]);
+      this.totalDeMinutos.set(0);
     }
   }
 

@@ -4,6 +4,7 @@ import { Icone } from '../../shared/icone/icone';
 import { NAVEGACAO } from '../../layout/navegacao';
 
 const DESCRICOES: Readonly<Record<string, string>> = {
+  '/desempenho': 'Tempo e entregas',
   '/avisos': 'Recados do mural',
   '/checklists': 'Compras, malas, documentos',
   '/financas': 'Gastos, contas e orçamento',

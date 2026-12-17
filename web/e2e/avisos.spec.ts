@@ -76,7 +76,7 @@ test('fixados primeiro e no Hoje', async ({ page, request }) => {
   await expect(page.locator('.mural.mini')).toContainText('Aviso alfa');
   await expect(page.locator('.mural.mini')).not.toContainText('Aviso beta');
   await page.locator('.mural.mini').getByRole('button', { name: 'Desafixar', exact: true }).click();
-  await expect(page.locator('.b-6')).toContainText('Nenhum aviso fixado.');
+  await expect(page.locator('section.b-3').filter({ has: page.getByRole('heading', { name: /^Avisos fixados/ }) })).toContainText('Nenhum aviso fixado.');
 });
 
 test('validade aparece na nota', async ({ page, request }) => {

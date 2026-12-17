@@ -1,9 +1,11 @@
 package com.dayflow.atividades.interno;
 
 import java.net.URI;
+import java.time.LocalDate;
 import java.util.List;
 
 import com.dayflow.atividades.interno.dto.AtividadeEncontradaResponse;
+import com.dayflow.atividades.interno.dto.AtividadeConcluidaResponse;
 import com.dayflow.atividades.interno.dto.AtividadeRequest;
 import com.dayflow.atividades.interno.dto.AtividadeResponse;
 import com.dayflow.atividades.interno.dto.EspacoDaAtividadeRequest;
@@ -14,6 +16,7 @@ import com.dayflow.atividades.interno.dto.NovaAtividadeRequest;
 import com.dayflow.compartilhado.seguranca.UsuarioAtual;
 import jakarta.validation.Valid;
 import org.springframework.http.ResponseEntity;
+import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -44,6 +47,13 @@ public class AtividadeController {
     @GetMapping("/busca")
     public List<AtividadeEncontradaResponse> buscar(@RequestParam(defaultValue = "") String termo) {
         return atividades.buscar(atual.id(), termo);
+    }
+
+    @GetMapping("/concluidas")
+    public List<AtividadeConcluidaResponse> concluidas(@RequestParam(required = false) List<Long> espacos,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate de,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate ate) {
+        return atividades.concluidas(atual.id(), espacos, de, ate);
     }
 
     @GetMapping("/{id}")

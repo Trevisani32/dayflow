@@ -14,6 +14,7 @@ import java.util.Set;
 import com.dayflow.atividades.interno.dto.AtividadeEncontradaResponse;
 import com.dayflow.atividades.interno.dto.AtividadeRequest;
 import com.dayflow.atividades.interno.dto.AtividadeResponse;
+import com.dayflow.atividades.interno.dto.AtividadeConcluidaResponse;
 import com.dayflow.atividades.interno.dto.EspacoDaAtividadeRequest;
 import com.dayflow.atividades.interno.dto.ItemRequest;
 import com.dayflow.atividades.interno.dto.ItemResponse;
@@ -28,6 +29,7 @@ import com.dayflow.espacos.AcessoAoEspaco;
 import com.dayflow.espacos.EspacoResumo;
 import com.dayflow.espacos.EspacosDoUsuario;
 import org.springframework.data.domain.PageRequest;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -39,13 +41,15 @@ public class ServicoDeAtividades {
     private final EspacosDoUsuario espacos;
     private final AcessoAoEspaco acesso;
     private final Clock clock;
+    private final ApplicationEventPublisher eventos;
 
     public ServicoDeAtividades(AtividadeRepository atividades, EspacosDoUsuario espacos,
-                               AcessoAoEspaco acesso, Clock clock) {
+                               AcessoAoEspaco acesso, Clock clock, ApplicationEventPublisher eventos) {
         this.atividades = atividades;
         this.espacos = espacos;
         this.acesso = acesso;
         this.clock = clock;
+        this.eventos = eventos;
     }
 
     @Transactional(readOnly = true)
@@ -54,6 +58,24 @@ public class ServicoDeAtividades {
         Set<Long> ids = espacos.filtro(usuarioId, pedidos);
         Instant limite = LocalDate.now(clock).minusDays(30).atStartOfDay(clock.getZone()).toInstant();
         return atividades.doQuadro(ids, ColunaDaAtividade.FEITO, limite).stream().map(this::resposta).toList();
+    }
+
+    @Transactional(readOnly = true)
+    public List<AtividadeConcluidaResponse> concluidas(Long usuarioId, List<Long> pedidos, LocalDate de, LocalDate ate) {
+        validarEspacos(pedidos);
+        validarPeriodo(de, ate);
+        Set<Long> ids = espacos.filtro(usuarioId, pedidos);
+        Instant desde = de.atStartOfDay(clock.getZone()).toInstant();
+        Instant fimExclusivo = ate.plusDays(1).atStartOfDay(clock.getZone()).toInstant();
+        List<Atividade> encontradas = atividades.concluidasNoPeriodo(ids, ColunaDaAtividade.FEITO, desde,
+                fimExclusivo, PageRequest.of(0, 3001));
+        if (encontradas.size() > 3000) {
+            throw new RegraDeNegocioException("Este período tem dados demais para mostrar. Escolha menos espaços.",
+                    "PERIODO_CHEIO");
+        }
+        return encontradas.stream().map(atividade -> new AtividadeConcluidaResponse(atividade.getId(),
+                atividade.getEspacoId(), atividade.getTitulo(), atividade.getPrazo(), atividade.getEtiquetas(),
+                atividade.getIniciadaEm(), atividade.getConcluidaEm(), atividade.getCriadoEm())).toList();
     }
 
     @Transactional(readOnly = true)
@@ -151,13 +173,17 @@ public class ServicoDeAtividades {
         if (atividade.getColuna() != ColunaDaAtividade.FEITO) {
             exigirLimiteDeAbertas(pedido.espacoId());
         }
+        Long origem = atividade.getEspacoId();
         atividade.trocarEspaco(pedido.espacoId(), agora());
+        eventos.publishEvent(new com.dayflow.atividades.AtividadeMudouDeEspaco(usuarioId, id, origem, pedido.espacoId()));
         return resposta(atividade);
     }
 
     @Transactional
     public void excluir(Long usuarioId, Long id) {
-        atividades.delete(paraAlterar(usuarioId, id).atividade());
+        Atividade atividade = paraAlterar(usuarioId, id).atividade();
+        eventos.publishEvent(new com.dayflow.atividades.AtividadeSeraExcluida(usuarioId, id));
+        atividades.delete(atividade);
     }
 
     @Transactional
@@ -225,6 +251,29 @@ public class ServicoDeAtividades {
     private void validarEspacos(List<Long> pedidos) {
         if (pedidos == null || pedidos.isEmpty() || pedidos.stream().anyMatch(java.util.Objects::isNull)) {
             throw new CampoInvalidoException("espacos", "Escolha ao menos um espaço.");
+        }
+    }
+
+    private void validarPeriodo(LocalDate de, LocalDate ate) {
+        if (de == null) {
+            throw new CampoInvalidoException("de", "Escolha o começo do período.");
+        }
+        if (ate == null) {
+            throw new CampoInvalidoException("ate", "Escolha o fim do período.");
+        }
+        validarAno(de, "de");
+        validarAno(ate, "ate");
+        if (ate.isBefore(de)) {
+            throw new CampoInvalidoException("ate", "O fim do período não pode ser antes do começo.");
+        }
+        if (ChronoUnit.DAYS.between(de, ate) + 1 > 84) {
+            throw new CampoInvalidoException("ate", "Escolha um período de até 84 dias.");
+        }
+    }
+
+    private void validarAno(LocalDate data, String campo) {
+        if (data.getYear() < 2000 || data.getYear() > 2100) {
+            throw new CampoInvalidoException(campo, "Escolha uma data entre 2000 e 2100.");
         }
     }
 

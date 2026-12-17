@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { entrarComContaNova } from './apoio';
 import { entrarNoHoje, painelDoTrabalhoPronto } from './apoio';
 
 test('Ctrl+K, barra, Enter e Esc controlam a busca rápida', async ({ page }) => {
@@ -62,4 +63,22 @@ test('Ctrl+K, barra, Enter e Esc controlam a busca rápida', async ({ page }) =>
     'aria-pressed',
     'true',
   );
+});
+
+test('a busca abre o registro de tempo, liga o cronômetro e encontra Desempenho', async ({ page, request }) => {
+  await entrarComContaNova(page, request);
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Busca rápida', exact: true }).click();
+  const busca = page.getByLabel('Buscar');
+  await busca.fill('Registrar tempo');
+  await page.getByRole('option', { name: /Registrar tempo/ }).click();
+  await expect(page.getByRole('dialog', { name: 'Registrar tempo', exact: true })).toBeVisible();
+  await page.getByRole('button', { name: 'Fechar', exact: true }).click();
+  await page.getByRole('button', { name: 'Busca rápida' }).click(); await busca.fill('Iniciar o cronômetro');
+  await page.getByRole('option', { name: /Iniciar o cronômetro/ }).click();
+  await expect(page.getByRole('group', { name: 'Cronômetro', exact: true })).toBeVisible();
+  await page.getByRole('button', { name: 'Busca rápida' }).click(); await busca.fill('Desempenho');
+  await page.getByRole('option', { name: /Desempenho/ }).click();
+  await expect(page).toHaveURL(/\/desempenho$/);
+  await expect(page.getByRole('button', { name: 'Registrar tempo', exact: true })).toBeVisible();
 });

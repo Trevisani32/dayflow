@@ -109,6 +109,15 @@ export interface ContaConfirmada {
   readonly senha: string;
 }
 
+interface SessaoDaApi {
+  readonly tokenAcesso: string;
+}
+
+interface EspacoDaApi {
+  readonly id: number;
+  readonly tipo: 'PESSOAL' | 'TRABALHO';
+}
+
 export async function criarContaConfirmada(request: APIRequestContext): Promise<ContaConfirmada> {
   const conta = { nome: 'Ana Teste', email: emailUnico('conta'), senha: 'senha-da-jornada-123' };
   const cadastro = await request.post('/api/auth/cadastrar', { data: conta });
@@ -118,6 +127,25 @@ export async function criarContaConfirmada(request: APIRequestContext): Promise<
   const confirmacao = await request.post('/api/auth/confirmar-email', { data: { token } });
   expect(confirmacao.status()).toBe(200);
   return conta;
+}
+
+export async function acessoDaConta(
+  request: APIRequestContext,
+  conta: ContaConfirmada,
+): Promise<{ readonly cabecalhos: { readonly Authorization: string }; readonly pessoalId: number }> {
+  const sessao = await request.post('/api/auth/entrar', {
+    data: { email: conta.email, senha: conta.senha },
+  });
+  expect(sessao.ok()).toBe(true);
+  const { tokenAcesso } = await sessao.json() as SessaoDaApi;
+  const cabecalhos = { Authorization: `Bearer ${tokenAcesso}` };
+  const espacos = await request.get('/api/espacos', { headers: cabecalhos });
+  expect(espacos.ok()).toBe(true);
+  const pessoal = (await espacos.json() as readonly EspacoDaApi[]).find(
+    (espaco) => espaco.tipo === 'PESSOAL',
+  );
+  if (!pessoal) throw new Error('A conta de teste não recebeu o espaço Pessoal.');
+  return { cabecalhos, pessoalId: pessoal.id };
 }
 
 export async function sair(page: Page): Promise<void> {
@@ -186,6 +214,13 @@ export function dataPorExtenso(data: string): string {
 export async function painelDaNovaAtividadePronto(page: Page): Promise<Locator> {
   const painel = page.getByRole('dialog', { name: 'Nova atividade' });
   await expect(painel.getByLabel('Prioridade')).toHaveValue('MEDIA');
+  return painel;
+}
+
+export async function painelDaAtividadePronto(page: Page, titulo: string): Promise<Locator> {
+  const painel = page.getByRole('dialog', { name: titulo, exact: true });
+  await expect(painel.getByRole('heading', { name: titulo, exact: true })).toBeVisible();
+  await expect(painel.getByRole('button', { name: 'Cronometrar', exact: true })).toBeVisible();
   return painel;
 }
 
@@ -525,4 +560,26 @@ export function respostaDosEventos(page: Page, de: string, ate: string): Promise
       url.searchParams.get('ate') === ate &&
       resposta.status() === 200;
   });
+}
+
+export async function registrarTempo(
+  page: Page,
+  dados: { readonly horas: string; readonly minutos: string; readonly espaco: string; readonly atividade?: string },
+): Promise<void> {
+  const painel = page.getByRole('dialog', { name: 'Registrar tempo', exact: true });
+  await expect(painel).toBeVisible();
+  await painel.getByLabel('Horas', { exact: true }).fill(dados.horas);
+  await painel.getByLabel('Minutos', { exact: true }).fill(dados.minutos);
+  await painel.getByLabel('Espaço', { exact: true }).selectOption({ label: dados.espaco });
+  if (dados.atividade) await painel.getByLabel('Atividade (opcional)', { exact: true }).selectOption({ label: dados.atividade });
+  await painel.getByRole('button', { name: 'Registrar', exact: true }).click();
+}
+
+export async function abrirDesempenho(page: Page): Promise<void> {
+  await page.goto('/desempenho');
+  await expect(page.getByRole('heading', { name: 'Desempenho', exact: true })).toBeVisible();
+}
+
+export function pilula(page: Page): Locator {
+  return page.getByRole('group', { name: 'Cronômetro', exact: true });
 }

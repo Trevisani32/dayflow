@@ -1,5 +1,5 @@
 import { HttpClient } from '@angular/common/http';
-import { Injectable, Signal, effect, inject, signal } from '@angular/core';
+import { Injectable, Signal, computed, effect, inject, signal } from '@angular/core';
 import { firstValueFrom, forkJoin } from 'rxjs';
 import { AvisoRapido } from '../../shared/aviso-rapido/aviso-rapido';
 import { AuthService } from '../auth/auth.service';
@@ -20,6 +20,7 @@ export class MetasService {
   private readonly sonhosInternos = signal<readonly Sonho[]>([]);
   private readonly estadoInterno = signal<EstadoDasMetas>('vazio');
   private readonly idsCarregadosInterno = signal<string | null>(null);
+  private readonly escritasInternas = signal(0);
   private idsPedidos: readonly number[] | null = null;
   private versaoLocal = 0;
   private readonly versoes = new Map<number, number>();
@@ -31,6 +32,7 @@ export class MetasService {
   readonly sonhos: Signal<readonly Sonho[]> = this.sonhosInternos.asReadonly();
   readonly estado: Signal<EstadoDasMetas> = this.estadoInterno.asReadonly();
   readonly idsCarregados: Signal<string | null> = this.idsCarregadosInterno.asReadonly();
+  readonly escritas = computed(() => this.escritasInternas());
 
   constructor() {
     effect(() => {
@@ -86,7 +88,7 @@ export class MetasService {
   excluir(id: number): Promise<void> {
     this.versaoLocal++; const versao = this.proximaVersao(this.versoes, id);
     return this.enfileirar(async () => {
-      try { await firstValueFrom(this.http.delete<void>(`/api/metas/${id}`)); this.metasInternas.update((metas) => metas.filter((meta) => meta.id !== id)); this.versoes.delete(id); }
+      try { await firstValueFrom(this.http.delete<void>(`/api/metas/${id}`)); this.metasInternas.update((metas) => metas.filter((meta) => meta.id !== id)); this.versoes.delete(id); this.avisarEscrita(); }
       catch (erro) { if (this.versoes.get(id) === versao) void this.recarregar(); throw erro; }
     });
   }
@@ -115,6 +117,7 @@ export class MetasService {
         this.sonhosInternos.update((sonhos) => sonhos.filter((sonho) => sonho.id !== id));
         this.metasInternas.update((metas) => metas.map((meta) => meta.sonhoId === id ? { ...meta, sonhoId: null } : meta));
         this.versoesDeSonho.delete(id);
+        this.avisarEscrita();
       } catch (erro) { if (this.versoesDeSonho.get(id) === versao) void this.recarregar(); throw erro; }
     });
   }
@@ -148,7 +151,8 @@ export class MetasService {
   private proximaVersao(mapa: Map<number, number>, id: number): number { const versao = (mapa.get(id) ?? 0) + 1; mapa.set(id, versao); return versao; }
   private pertence(espacoId: number): boolean { return !!this.idsPedidos?.includes(espacoId); }
   private substituir(meta: Meta): void { this.metasInternas.update((metas) => metas.map((atual) => atual.id === meta.id ? meta : atual)); }
-  private aplicarResposta(meta: Meta): void { this.metasInternas.update((metas) => { const indice = metas.findIndex((atual) => atual.id === meta.id); if (indice < 0) return this.pertence(meta.espacoId) ? [...metas, meta] : metas; if (!this.pertence(meta.espacoId)) return metas.filter((atual) => atual.id !== meta.id); return metas.map((atual) => atual.id === meta.id ? meta : atual); }); this.estadoInterno.set('pronto'); }
-  private aplicarSonho(sonho: Sonho): void { this.sonhosInternos.update((sonhos) => { const indice = sonhos.findIndex((atual) => atual.id === sonho.id); if (indice < 0) return this.pertence(sonho.espacoId) ? [...sonhos, sonho] : sonhos; if (!this.pertence(sonho.espacoId)) return sonhos.filter((atual) => atual.id !== sonho.id); return sonhos.map((atual) => atual.id === sonho.id ? sonho : atual); }); this.estadoInterno.set('pronto'); }
+  private aplicarResposta(meta: Meta): void { this.metasInternas.update((metas) => { const indice = metas.findIndex((atual) => atual.id === meta.id); if (indice < 0) return this.pertence(meta.espacoId) ? [...metas, meta] : metas; if (!this.pertence(meta.espacoId)) return metas.filter((atual) => atual.id !== meta.id); return metas.map((atual) => atual.id === meta.id ? meta : atual); }); this.estadoInterno.set('pronto'); this.avisarEscrita(); }
+  private aplicarSonho(sonho: Sonho): void { this.sonhosInternos.update((sonhos) => { const indice = sonhos.findIndex((atual) => atual.id === sonho.id); if (indice < 0) return this.pertence(sonho.espacoId) ? [...sonhos, sonho] : sonhos; if (!this.pertence(sonho.espacoId)) return sonhos.filter((atual) => atual.id !== sonho.id); return sonhos.map((atual) => atual.id === sonho.id ? sonho : atual); }); this.estadoInterno.set('pronto'); this.avisarEscrita(); }
+  private avisarEscrita(): void { this.escritasInternas.update((quantidade) => quantidade + 1); }
   private enfileirar<T>(acao: () => Promise<T>): Promise<T> { const proxima = this.fila ? this.fila.then(acao) : acao(); const liberada = proxima.then(() => undefined, () => undefined); this.fila = liberada; void liberada.finally(() => { if (this.fila === liberada) this.fila = null; }); return proxima; }
 }

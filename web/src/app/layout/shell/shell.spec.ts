@@ -1,4 +1,4 @@
-import { signal } from '@angular/core';
+import { ComponentRef, ViewContainerRef, signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { MatDialog, MatDialogState } from '@angular/material/dialog';
 import { MatSnackBar } from '@angular/material/snack-bar';
@@ -179,5 +179,30 @@ describe('Shell', () => {
 
     expect((fixture.nativeElement.querySelector('.fab') as HTMLButtonElement).getAttribute('aria-label')).toBe('Novo item');
     expect(criacao.abrir).toHaveBeenCalledOnce();
+  });
+  it('cria a pílula no contêiner do Shell depois da renderização', async () => {
+    const componente = fixture.componentInstance as unknown as {
+      contenedor: ViewContainerRef;
+      criarPilula: () => Promise<void>;
+    };
+    const criar = vi.spyOn(componente.contenedor, 'createComponent').mockReturnValue({} as ComponentRef<unknown>);
+
+    await componente.criarPilula();
+
+    expect(criar).toHaveBeenCalled();
+  });
+
+  it('não cria a pílula se o Shell é destruído antes de o import terminar', async () => {
+    const componente = fixture.componentInstance as unknown as {
+      contenedor: ViewContainerRef;
+      criarPilula: () => Promise<void>;
+    };
+    const criar = vi.spyOn(componente.contenedor, 'createComponent').mockReturnValue({} as ComponentRef<unknown>);
+
+    const criacaoDaPilula = componente.criarPilula();
+    fixture.destroy();
+    await criacaoDaPilula;
+
+    expect(criar).not.toHaveBeenCalled();
   });
 });

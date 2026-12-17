@@ -1,10 +1,28 @@
 import { expect, test } from '@playwright/test';
+import { acessoDaConta, pilula } from './apoio';
 import { criarAviso, criarContaFixa, criarLancamento, criarLista, entrarComContaNova, entrarNoHoje, semRolagemHorizontal } from './apoio';
 
 test('Hoje não tem rolagem horizontal e lateral fica escondida', async ({ page }) => {
   await entrarNoHoje(page);
   await semRolagemHorizontal(page);
   await expect(page.locator('.lateral')).toBeHidden();
+});
+
+test('pílula do cronômetro fica à esquerda e acima da barra inferior', async ({ page, request }) => {
+  await page.setViewportSize({ width: 375, height: 667 });
+  const conta = await entrarComContaNova(page, request);
+  const acesso = await acessoDaConta(request, conta);
+  const resposta = await request.post('/api/tempo/cronometro', {
+    headers: acesso.cabecalhos,
+    data: { espacoId: acesso.pessoalId, atividadeId: null },
+  });
+  expect(resposta.ok()).toBeTruthy();
+  await page.reload();
+  const caixa = await pilula(page).boundingBox();
+  const barra = await page.locator('.inferior').boundingBox();
+  expect(caixa).not.toBeNull(); expect(barra).not.toBeNull();
+  expect(caixa!.x).toBeLessThan(page.viewportSize()!.width / 2);
+  expect(caixa!.y + caixa!.height).toBeLessThanOrEqual(barra!.y);
 });
 test('Configuração não tem rolagem horizontal', async ({ page }) => {
   await entrarNoHoje(page);
@@ -47,12 +65,13 @@ test('navegação inferior com cinco itens não se sobrepõe a 320 px', async ({
     expect(sobrepoe).toBe(false);
   }
 });
-test('Mais leva a Avisos, Checklists, Finanças, Configuração e Aparência', async ({ page }) => {
+test('Mais leva a Desempenho, Avisos, Checklists, Finanças, Configuração e Aparência', async ({ page }) => {
   await entrarNoHoje(page);
   await page.locator('.inferior').getByRole('link', { name: 'Mais', exact: true }).click();
   await expect(page).toHaveURL(/\/mais$/);
   await expect(page.getByRole('heading', { name: 'Mais', exact: true })).toBeVisible();
-  await expect(page.locator('.mais-g a')).toHaveCount(5);
+  await expect(page.locator('.mais-g a')).toHaveCount(6);
+  await expect(page.locator('.mais-g a').first()).toContainText('Tempo e entregas');
   await page.locator('.mais-g a', { hasText: 'Recados do mural' }).click();
   await expect(page).toHaveURL(/\/avisos$/);
   await expect(page.locator('.inferior').getByRole('link', { name: 'Mais', exact: true })).toHaveAttribute('aria-current', 'page');

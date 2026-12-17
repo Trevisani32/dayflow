@@ -9,6 +9,7 @@ import { PaineisDeEvento } from '../../features/calendario/paineis-de-evento';
 import { PaineisDeAviso } from '../../features/avisos/paineis-de-aviso';
 import { PaineisDeMeta } from '../../features/metas/paineis-de-meta';
 import { PaineisDeFinancas } from '../../features/financas/paineis-de-financas';
+import { PaineisDeTempo } from '../../features/tempo/paineis-de-tempo';
 import { ProvedorDeAcoes } from './provedor-de-acoes';
 
 describe('ProvedorDeAcoes', () => {
@@ -18,6 +19,8 @@ describe('ProvedorDeAcoes', () => {
   const abrirNovaMeta = vi.fn();
   const abrirNovoLancamento = vi.fn();
   const abrirNovaConta = vi.fn();
+  const abrirRegistro = vi.fn();
+  const iniciarCronometro = vi.fn();
   const navegar = vi.fn();
 
   beforeEach(() => {
@@ -27,6 +30,8 @@ describe('ProvedorDeAcoes', () => {
     abrirNovaMeta.mockReset();
     abrirNovoLancamento.mockReset();
     abrirNovaConta.mockReset();
+    abrirRegistro.mockReset();
+    iniciarCronometro.mockReset();
     navegar.mockReset();
     TestBed.configureTestingModule({
       providers: [
@@ -39,6 +44,7 @@ describe('ProvedorDeAcoes', () => {
         { provide: PaineisDeAviso, useValue: { abrirNovo: abrirNovoAviso } },
         { provide: PaineisDeMeta, useValue: { abrirNova: abrirNovaMeta } },
         { provide: PaineisDeFinancas, useValue: { abrirNovoLancamento, abrirNovaConta } },
+        { provide: PaineisDeTempo, useValue: { abrirRegistro, iniciarCronometro } },
       ],
     });
   });
@@ -75,7 +81,8 @@ describe('ProvedorDeAcoes', () => {
     expect(abrirNovoEvento).toHaveBeenCalledOnce();
   });
   it('oferece Novo aviso como terceira ação e o executa', async () => { const itens = await firstValueFrom(TestBed.inject(ProvedorDeAcoes).itens('')); expect(itens.slice(0, 3).map((item) => item.id)).toEqual(['acao:atividade', 'acao:evento', 'acao:aviso']); itens[2]!.executar(); expect(abrirNovoAviso).toHaveBeenCalledOnce(); });
-  it('oferece as ações de finanças antes da meta', async () => { const itens = await firstValueFrom(TestBed.inject(ProvedorDeAcoes).itens('')); expect(itens.slice(0, 7).map((item) => item.id)).toEqual(['acao:atividade', 'acao:evento', 'acao:aviso', 'acao:lancamento', 'acao:conta', 'acao:meta', 'acao:categorias']); expect(itens[3]).toMatchObject({ titulo: 'Novo lançamento' }); itens[3]!.executar(); itens[4]!.executar(); itens[5]!.executar(); expect(abrirNovoLancamento).toHaveBeenCalledOnce(); expect(abrirNovaConta).toHaveBeenCalledOnce(); expect(abrirNovaMeta).toHaveBeenCalledOnce(); });
+  it('oferece as ações de finanças antes da meta', async () => { const itens = await firstValueFrom(TestBed.inject(ProvedorDeAcoes).itens('')); expect(itens.slice(0, 9).map((item) => item.id)).toEqual(['acao:atividade', 'acao:evento', 'acao:aviso', 'acao:lancamento', 'acao:conta', 'acao:meta', 'acao:tempo', 'acao:cronometro', 'acao:categorias']); expect(itens[3]).toMatchObject({ titulo: 'Novo lançamento' }); itens[3]!.executar(); itens[4]!.executar(); itens[5]!.executar(); expect(abrirNovoLancamento).toHaveBeenCalledOnce(); expect(abrirNovaConta).toHaveBeenCalledOnce(); expect(abrirNovaMeta).toHaveBeenCalledOnce(); });
+  it('abre o registro de tempo e inicia o cronômetro sem procurar registros', async () => { const itens = await firstValueFrom(TestBed.inject(ProvedorDeAcoes).itens('')); itens.find((item) => item.id === 'acao:tempo')!.executar(); itens.find((item) => item.id === 'acao:cronometro')!.executar(); expect(abrirRegistro).toHaveBeenCalledOnce(); expect(iniciarCronometro).toHaveBeenCalledOnce(); expect(itens.some((item) => item.titulo.includes('registro de tempo'))).toBe(false); });
   it('navega para Categorias das finanças com a seção categorias', async () => {
     const itens = await firstValueFrom(TestBed.inject(ProvedorDeAcoes).itens(''));
     itens.find((item) => item.id === 'acao:categorias')!.executar();

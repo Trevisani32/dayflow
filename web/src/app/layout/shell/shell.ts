@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, HostListener, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, HostListener, ViewContainerRef, inject } from '@angular/core';
 import { NavigationEnd, Router, RouterOutlet } from '@angular/router';
 import { MatDialog, MatDialogState } from '@angular/material/dialog';
 import { filter, skip, take } from 'rxjs';
@@ -22,9 +22,12 @@ export class Shell {
   private readonly busca = inject(BuscaRapidaService);
   private readonly aviso = inject(AvisoRapido);
   readonly criacao = inject(Criacao);
+  private readonly contenedor = inject(ViewContainerRef);
+  private readonly destruir = inject(DestroyRef);
   private abrindoBusca = false;
 
   constructor() {
+    void this.criarPilula();
     this.router.events
       .pipe(
         filter((evento): evento is NavigationEnd => evento instanceof NavigationEnd),
@@ -33,6 +36,12 @@ export class Shell {
       .subscribe(() => {
         queueMicrotask(() => document.querySelector<HTMLElement>('.topo h1')?.focus());
       });
+  }
+
+  private criarPilula(): Promise<void> {
+    return import('../cronometro/pilula-do-cronometro').then((m) => {
+      if (!this.destruir.destroyed) this.contenedor.createComponent(m.PilulaDoCronometro);
+    });
   }
 
   protected carregarPaleta() {

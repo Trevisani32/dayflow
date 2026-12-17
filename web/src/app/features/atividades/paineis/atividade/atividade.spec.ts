@@ -6,12 +6,16 @@ import { MatDialogRef } from '@angular/material/dialog';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { Atividade } from '../../../../core/atividades/atividade';
 import { AtividadesService } from '../../../../core/atividades/atividades.service';
+import { CronometroService } from '../../../../core/tempo/cronometro.service';
+import { TempoService } from '../../../../core/tempo/tempo.service';
+import type { Cronometro, RegistroDeTempo } from '../../../../core/tempo/tempo';
 import { EspacosService } from '../../../../core/espacos/espacos.service';
 import { AvisoRapido } from '../../../../shared/aviso-rapido/aviso-rapido';
 import { Confete } from '../../../../shared/confete/confete';
 import { Checklist } from '../../../../shared/checklist/checklist';
 import { DADOS_DO_PAINEL } from '../../../../shared/painel/painel';
 import { AtividadePainel } from './atividade';
+import { PaineisDeTempo } from '../../../tempo/paineis-de-tempo';
 
 function atividade(parcial: Partial<Atividade> = {}): Atividade {
   return {
@@ -52,6 +56,7 @@ describe('AtividadePainel', () => {
   const aviso = { mostrar: vi.fn() };
   const confete = { soltar: vi.fn() };
   const servico = {
+    escritas: signal(0),
     porId: vi.fn(),
     obter: vi.fn(),
     mover: vi.fn(),
@@ -62,6 +67,9 @@ describe('AtividadePainel', () => {
     editar: vi.fn(),
     excluir: vi.fn(),
   };
+  const tempo = { versao: signal(0), daAtividade: vi.fn().mockResolvedValue({ minutos: 0, registros: [] }) };
+  const cronometro = { cronometro: signal<Cronometro | null>(null), ocupado: signal(false), iniciar: vi.fn(), parar: vi.fn() };
+  const paineisDeTempo = { abrirRegistro: vi.fn(), abrirEdicao: vi.fn() };
   let fixture: ComponentFixture<AtividadePainel>;
 
   function criar(atual: Atividade | null = atividade()): ComponentFixture<AtividadePainel> {
@@ -72,6 +80,9 @@ describe('AtividadePainel', () => {
         { provide: DADOS_DO_PAINEL, useValue: { id: 7 } },
         { provide: MatDialogRef, useValue: { close: fechar } },
         { provide: AtividadesService, useValue: servico },
+        { provide: TempoService, useValue: tempo },
+        { provide: CronometroService, useValue: cronometro },
+        { provide: PaineisDeTempo, useValue: paineisDeTempo },
         {
           provide: EspacosService,
           useValue: {
@@ -94,10 +105,18 @@ describe('AtividadePainel', () => {
 
   beforeEach(() => {
     TestBed.resetTestingModule();
+    cronometro.cronometro.set(null);
+    cronometro.ocupado.set(false);
+    cronometro.iniciar.mockReset();
+    cronometro.parar.mockReset();
+    paineisDeTempo.abrirRegistro.mockReset();
+    paineisDeTempo.abrirEdicao.mockReset();
+    tempo.daAtividade.mockReset();
+    tempo.daAtividade.mockResolvedValue({ minutos: 0, registros: [] });
     fechar.mockReset();
     aviso.mostrar.mockReset();
     confete.soltar.mockReset();
-    Object.values(servico).forEach((valor) => typeof valor === 'function' && valor.mockReset());
+    Object.values(servico).forEach((valor) => { if (typeof valor === 'function' && 'mockReset' in valor) valor.mockReset(); });
     servico.obter.mockResolvedValue(atividade());
     servico.mover.mockResolvedValue(
       atividade({ coluna: 'FEITO', concluidaEm: '2026-12-10T15:00:00Z' }),
@@ -274,5 +293,126 @@ describe('AtividadePainel', () => {
     await fixture.componentInstance.trocarEspaco(2);
 
     expect(fixture.componentInstance.erro()).toBe('Espaco arquivado.');
+  });
+
+  it('mostra o total de Tempo vindo da API mesmo quando a lista tem somente vinte linhas', async () => {
+    const registros: readonly RegistroDeTempo[] = Array.from({ length: 20 }, (_, indice) => ({
+      id: indice + 1, espacoId: 1, atividadeId: 7, atividadeTitulo: 'Preparar reuniao', origem: 'MANUAL' as const,
+      dia: '2026-12-10', minutos: 1, inicio: null, fim: null, criadoEm: '2026-12-10T12:00:00Z',
+    }));
+    tempo.daAtividade.mockResolvedValue({ minutos: 125, registros });
+    fixture = criar();
+    await Promise.resolve(); fixture.detectChanges();
+
+    expect(fixture.nativeElement.textContent).toContain('2 h 5 min registrados');
+    expect(fixture.nativeElement.querySelectorAll('.tempo-r tbody tr')).toHaveLength(20);
+  });
+
+  it('troca Cronometrar por Parar o cronometro para a atividade ligada', () => {
+    cronometro.cronometro.set({ espacoId: 1, atividadeId: 7, atividadeTitulo: 'Preparar reuniao', iniciadoEm: '2026-12-10T12:00:00Z' });
+    fixture = criar();
+
+    expect(fixture.nativeElement.textContent).toContain('Parar o cron');
+    expect(fixture.nativeElement.textContent).not.toContain('Cronometrar');
+    (fixture.nativeElement.querySelector('.tempo-l button') as HTMLButtonElement).click();
+    expect(cronometro.parar).toHaveBeenCalledOnce();
+  });
+
+  it('mantém Cronometrar quando o cronômetro está ligado em outra atividade', () => {
+    cronometro.cronometro.set({ espacoId: 1, atividadeId: 8, atividadeTitulo: 'Outra', iniciadoEm: '2026-12-10T12:00:00Z' });
+    fixture = criar();
+
+    expect(fixture.nativeElement.textContent).toContain('Cronometrar');
+    expect(fixture.nativeElement.textContent).not.toContain('Parar o cronômetro');
+  });
+
+  it('abre Informar o tempo com a atividade atual', () => {
+    fixture = criar();
+    const botao = [...fixture.nativeElement.querySelectorAll('.tempo-l button')].find((item: HTMLButtonElement) => item.textContent?.includes('Informar')) as HTMLButtonElement;
+    botao.click();
+
+    expect(fechar).toHaveBeenCalledOnce();
+    expect(paineisDeTempo.abrirRegistro).toHaveBeenCalledWith({ atividadeId: 7, atividadeTitulo: 'Preparar reuniao', espacoId: 1 });
+  });
+
+  it('lista os registros recebidos pela API, ate vinte', async () => {
+    const registros: readonly RegistroDeTempo[] = Array.from({ length: 20 }, (_, indice) => ({
+      id: indice + 1, espacoId: 1, atividadeId: 7, atividadeTitulo: 'Preparar reuniao', origem: 'MANUAL' as const,
+      dia: `2026-12-${String(indice + 1).padStart(2, '0')}`, minutos: indice + 1, inicio: null, fim: null, criadoEm: '2026-12-10T12:00:00Z',
+    }));
+    tempo.daAtividade.mockResolvedValue({ minutos: 210, registros });
+    fixture = criar();
+    await Promise.resolve(); fixture.detectChanges();
+
+    expect(fixture.nativeElement.querySelectorAll('.tempo-r tbody tr')).toHaveLength(20);
+    expect(fixture.nativeElement.querySelector('.tempo-r tbody tr td.v')?.textContent).toContain('1 min');
+  });
+
+  it('abre a edicao do registro recebido', async () => {
+    const registro: RegistroDeTempo = { id: 13, espacoId: 1, atividadeId: 7, atividadeTitulo: 'Preparar reuniao', origem: 'MANUAL', dia: '2026-12-10', minutos: 45, inicio: null, fim: null, criadoEm: '2026-12-10T12:00:00Z' };
+    tempo.daAtividade.mockResolvedValue({ minutos: 45, registros: [registro] });
+    fixture = criar();
+    await Promise.resolve(); fixture.detectChanges();
+    (fixture.nativeElement.querySelector('.tempo-r button') as HTMLButtonElement).click();
+
+    expect(fechar).toHaveBeenCalledOnce();
+    expect(paineisDeTempo.abrirEdicao).toHaveBeenCalledWith(registro);
+  });
+
+  it('expõe o rótulo acessível de edição com data e duração', async () => {
+    const registro: RegistroDeTempo = { id: 13, espacoId: 1, atividadeId: 7, atividadeTitulo: 'Preparar reuniao', origem: 'MANUAL', dia: '2026-12-10', minutos: 45, inicio: null, fim: null, criadoEm: '2026-12-10T12:00:00Z' };
+    tempo.daAtividade.mockResolvedValue({ minutos: 45, registros: [registro] });
+    fixture = criar();
+    await Promise.resolve(); fixture.detectChanges();
+
+    expect(fixture.nativeElement.querySelector('.tempo-r button')?.getAttribute('aria-label')).toBe('Editar o registro de 10/12/2026, 45 min');
+  });
+
+  it('mantém a segunda resposta de Tempo quando a primeira chega por último', async () => {
+    let resolverDaPrimeira!: (valor: { minutos: number; registros: readonly RegistroDeTempo[] }) => void;
+    let resolverDaSegunda!: (valor: { minutos: number; registros: readonly RegistroDeTempo[] }) => void;
+    tempo.daAtividade
+      .mockImplementationOnce(() => new Promise((resolve) => { resolverDaPrimeira = resolve; }))
+      .mockImplementationOnce(() => new Promise((resolve) => { resolverDaSegunda = resolve; }));
+    fixture = criar();
+    const componente = fixture.componentInstance as unknown as { carregarTempo: (id: number) => Promise<void> };
+
+    const segunda = componente.carregarTempo(8);
+    resolverDaSegunda({ minutos: 45, registros: [] });
+    await segunda;
+    resolverDaPrimeira({ minutos: 120, registros: [] });
+    await Promise.resolve();
+
+    expect(fixture.componentInstance.totalDeMinutos()).toBe(45);
+  });
+
+  it('recarrega o Tempo quando sua versao muda', async () => {
+    fixture = criar();
+    await Promise.resolve();
+    const antes = tempo.daAtividade.mock.calls.length;
+    tempo.versao.update((valor: number) => valor + 1);
+    TestBed.tick();
+
+    expect(tempo.daAtividade.mock.calls.length).toBeGreaterThan(antes);
+  });
+
+  it('mantem o painel da atividade quando E3 falha', async () => {
+    tempo.daAtividade.mockRejectedValueOnce(new Error('indisponivel'));
+    fixture = criar();
+    await Promise.resolve(); fixture.detectChanges();
+
+    expect(fixture.nativeElement.querySelector('#titulo-painel')?.textContent).toContain('Preparar reuniao');
+    expect(fixture.nativeElement.textContent).toContain('Tempo');
+    expect(fixture.nativeElement.querySelector('.tempo-r')).toBeNull();
+  });
+
+  it('mantem a tabela de Tempo dentro de tempo-r', async () => {
+    const registro: RegistroDeTempo = { id: 14, espacoId: 1, atividadeId: 7, atividadeTitulo: 'Preparar reuniao', origem: 'MANUAL', dia: '2026-12-10', minutos: 30, inicio: null, fim: null, criadoEm: '2026-12-10T12:00:00Z' };
+    tempo.daAtividade.mockResolvedValue({ minutos: 30, registros: [registro] });
+    fixture = criar();
+    await Promise.resolve(); fixture.detectChanges();
+
+    expect(fixture.nativeElement.querySelector('.tempo-r > table')).not.toBeNull();
+    expect(fixture.nativeElement.querySelector('.tempo-l table')).toBeNull();
   });
 });

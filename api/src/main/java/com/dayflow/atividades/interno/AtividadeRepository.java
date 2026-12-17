@@ -43,6 +43,16 @@ interface AtividadeRepository extends Repository<Atividade, Long> {
     List<Atividade> buscar(@Param("espacos") Collection<Long> espacos, @Param("padrao") String padrao,
                            @Param("feito") ColunaDaAtividade feito, Pageable pagina);
 
+    @Query("select a from Atividade a where a.espacoId in :espacos and a.coluna = :feito "
+            + "and a.concluidaEm >= :desde and a.concluidaEm < :ate order by a.concluidaEm, a.id")
+    List<Atividade> concluidasNoPeriodo(@Param("espacos") Collection<Long> espacos,
+                                        @Param("feito") ColunaDaAtividade feito,
+                                        @Param("desde") Instant desde, @Param("ate") Instant ate,
+                                        Pageable pagina);
+
+    @Query("select a.id, a.titulo from Atividade a where a.id in :ids")
+    List<Object[]> titulos(@Param("ids") Collection<Long> ids);
+
     @Modifying(flushAutomatically = true, clearAutomatically = true)
     @Query(value = "update atividades a set posicao = r.ordem * :intervalo from "
             + "(select id, row_number() over (order by posicao, id) as ordem from atividades "

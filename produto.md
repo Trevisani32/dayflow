@@ -112,6 +112,7 @@ Veja o [ADR 0002](decisoes/0002-espacos-pessoal-trabalho-casal.md).
 - Os fixados vêm primeiro; depois, do mais novo para o mais velho.
 - A validade vale até o fim do dia escolhido, em São Paulo. Depois dela, o aviso sai do quadro e do Hoje, mas continua na busca rápida, marcado como vencido; mudar ou apagar a validade o traz de volta.
 - Avisos fixados aparecem no painel Hoje, onde também dá para desafixar.
+- As atividades concluídas por semana, com atalho para o Desempenho.
 - No Casal, o aviso mostra o autor e a data.
 - Até 200 avisos no quadro por espaço (os vencidos não contam).
 
@@ -184,7 +185,7 @@ Módulo próprio, bem menor que o Flux, que reaproveita o código dele (ver abai
 - O sistema é um **PWA**, instalável na tela inicial do celular, com o service worker
   do Angular.
 - Os dados não ficam offline: o sistema precisa de conexão.
-- Notificações push ficaram fora do escopo (ADR 0008).
+- Notificações push e o resumo do dia voltaram para a Fatia 08 (ADR 0011).
 
 ### Desempenho (2026-12-08)
 
@@ -195,6 +196,8 @@ O período pode ser:
 
 - 4 semanas, com a variação em relação às 4 semanas anteriores;
 - 12 semanas.
+
+**Semana** é uma janela de 7 dias que termina hoje; as 4 semanas são os últimos 28 dias.
 
 **Como a tela se organiza** (refeita em 2026-12-08, porque a primeira versão ficou confusa e com pouca informação):
 
@@ -221,11 +224,12 @@ O período pode ser:
   - horas por semana;
   - média por dia da semana, ou os dias da semana escolhida;
   - mapa de atividade com as horas de cada dia;
-  - onde foi o tempo, por atividade ou cliente;
+  - onde foi o tempo, por atividade, com as reuniões numa linha só;
   - entregas por semana, no prazo e depois do prazo;
   - destaques automáticos, como semana mais puxada, dia mais forte, horas em fim de semana e variação de horas;
   - comparação com os outros trabalhos;
   - atividades em aberto.
+  - registros recentes, para editar ou excluir.
 
 **Painel do Pessoal:**
 
@@ -244,6 +248,7 @@ O período pode ser:
   - onde foi o tempo;
   - destaques;
   - metas no ritmo, com um traço que mostra onde cada meta deveria estar hoje.
+  - registros recentes, para editar ou excluir.
 
 **Definições:**
 
@@ -258,14 +263,20 @@ O período pode ser:
 **Tempo:**
 
 - O tempo vem de duas fontes:
-  - o **cronômetro**, ligado numa atividade ou na tela Desempenho, que fica no canto da tela enquanto roda;
-  - **lançamentos manuais**, com horas e minutos, dia, espaço e uma atividade opcional.
+- o **cronômetro**, ligado numa atividade ou na tela Desempenho, que fica no canto da tela enquanto roda;
+- **lançamentos manuais**, com horas e minutos, dia, espaço e uma atividade opcional.
+- Ao parar, até 12 horas entram direto no dia em que o cronômetro começou; acima disso, o sistema pede para conferir o tempo antes de registrar.
+- O cronômetro fica na conta: aparece em todos os aparelhos, e ligar outro para o anterior e registra o tempo dele.
+- Um lançamento manual vai de 1 minuto a 24 horas e não pode ser num dia futuro.
+- Reuniões da agenda contam sozinhas: eventos com início e fim num trabalho, só a parte que já passou, sem contar em dobro a parte em que o cronômetro do mesmo trabalho estava ligado (ADR 0013).
 - O tempo de uma atividade vai para o espaço dela.
+- Excluir uma atividade com o cronômetro ligado nela para o cronômetro e registra o tempo antes; o tempo dela continua no espaço, sem atividade. Se o cronômetro estava ligado há mais de 12 horas, ele continua ligado, sem atividade, até a pessoa conferir o tempo.
+- Trabalhos arquivados saem da tela; o histórico volta ao reativar.
 
 **Gráficos:**
 
-- Cada gráfico mostra uma dica ao passar o mouse ou ao focar pelo teclado.
-- Cada gráfico tem uma visão em tabela.
+- Cada gráfico mostra uma dica ao passar o mouse.
+- Os gráficos de colunas também têm a dica pelo teclado e uma visão em tabela; o mapa de atividade, as barras e a divisão entre trabalhos mostram os números à vista.
 - As cores seguem a cor de cada espaço.
 
 ### Configuração (2026-12-08)
@@ -324,8 +335,8 @@ Cada fatia entrega uma parte usável e testada de ponta a ponta. Cada entrega na
 | 04 | **Avisos e checklists avulsas** | feita |
 | 05 | **Metas e sonhos:** etapas, metas numéricas e gráfico de evolução | feita |
 | 06 | **Finanças:** categorias em dois níveis, lançamentos, contas fixas no calendário e no Hoje, orçamento e gráficos | feita |
-| 07 | **Painel e desempenho:** Hoje consolidado; tela Desempenho com um painel por item (Pessoal e cada trabalho); registro de tempo com cronômetro | — |
-| 08 | ~~Lembretes: push no celular e resumo do dia~~ | removida: o push precisa de um servidor público (ADR 0008) |
+| 07 | **Painel e desempenho:** Hoje consolidado; tela Desempenho com um painel por item (Pessoal e cada trabalho); registro de tempo com cronômetro | feita |
+| 08 | **Lembretes:** push no celular e resumo do dia | — |
 | 09 | **Espaço do casal:** convite entre duas contas, espaço compartilhado, responsável nas atividades, autor nos avisos, finanças do casal com "pago por". Ordem a definir | adiado |
 
 ## Fora do escopo (por enquanto)
@@ -341,7 +352,6 @@ Cada fatia entrega uma parte usável e testada de ponta a ponta. Cada entrega na
 - app nativo;
 - termos de uso, política de privacidade e LGPD (exclusão de conta e exportação);
 - troca de e-mail;
-- notificações push e resumo do dia.
 
 ## Decisões pendentes
 
@@ -350,6 +360,4 @@ Cada fatia entrega uma parte usável e testada de ponta a ponta. Cada entrega na
 - **Quando entra o registro de tempo:** resolvido em 2026-12-10: só na Fatia 07. A Fatia 01 já grava o início e a conclusão das atividades.
 - **Subcategorias nas finanças:** resolvido em 2026-12-15: dois níveis (ADR 0012).
 - **Receitas fixas:** resolvido em 2026-12-15: não nesta versão; contas fixas só de despesa (ADR 0012).
-- **Reuniões da agenda contam como tempo?**
-  - A favor: eventos com início e fim num trabalho poderiam entrar sozinhos como tempo daquele trabalho.
-  - Risco: contar em dobro quando o cronômetro também estiver ligado.
+- **Reuniões da agenda contam como tempo?** resolvido em 2026-12-16: contam, só eventos com início e fim em trabalhos, sem contar em dobro com o cronômetro (ADR 0013).

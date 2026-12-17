@@ -77,7 +77,7 @@
       </div>
     } @else if (metasProntas()) { <p class="vazio">Nenhuma meta neste espaço.</p> }
   </section>
-  <section class="bloco b-6">
+  <section class="bloco b-3">
     <h2>Avisos fixados <small><a routerLink="/avisos">ver todos</a></small></h2>
     @if (fixados().length) {
       <div class="mural mini">
@@ -86,6 +86,10 @@
         }
       </div>
     } @else if (avisosProntos()) { <p class="vazio">Nenhum aviso fixado.</p> }
+  </section>
+  <section class="bloco b-3">
+    <h2>Concluídas por semana <small><a routerLink="/desempenho">desempenho</a></small></h2>
+    <div class="colunas">@for (semana of concluidasPorSemana(); track semana.indice) { <div [class.atual]="semana.atual"><b>{{ semana.total }}</b><i [style.height.px]="semana.altura"></i><span>{{ semana.curto }}</span></div> }</div>
   </section>
   @if (financas.pessoalNaSelecao()) {
     @if (financas.estadoDaJanela() === 'erro' || financas.estadoDoResumo() === 'erro') {
