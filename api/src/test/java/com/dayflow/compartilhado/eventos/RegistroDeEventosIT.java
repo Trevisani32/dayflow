@@ -1,6 +1,8 @@
 package com.dayflow.compartilhado.eventos;
 
+import com.dayflow.acesso.interno.Tokens;
 import com.dayflow.compartilhado.email.EnvioDeEmail;
+import com.dayflow.suporte.CaixaDeEntrada;
 import com.dayflow.suporte.IntegracaoBase;
 import com.dayflow.suporte.UsuariosDeTeste.UsuarioDeTeste;
 import org.junit.jupiter.api.Test;
@@ -48,17 +50,47 @@ class RegistroDeEventosIT extends IntegracaoBase {
         String evento = "{\"tokenId\":" + tokenId + "}";
         assertThat(jdbc.queryForObject("select status from event_publication where serialized_event = ?",
                 String.class, evento)).isEqualTo("FAILED");
-        assertThat(jdbc.queryForObject("select count(*) from tokens_email where usuario_id = ? and token_hash is null",
-                Integer.class, usuario.id())).isEqualTo(1);
+        String hashDoEnvioQueFalhou = jdbc.queryForObject("select token_hash from tokens_email where id = ?",
+                String.class, tokenId);
+        assertThat(hashDoEnvioQueFalhou).isNotNull();
         assertThat(caixaDeEntrada.mensagensPara(usuario.email())).isEmpty();
 
         falhas.resubmit(ResubmissionOptions.defaults());
 
-        assertThat(caixaDeEntrada.mensagensPara(usuario.email(), "Redefinir sua senha do DayFlow")).hasSize(1);
+        var emails = caixaDeEntrada.mensagensPara(usuario.email(), "Redefinir sua senha do DayFlow");
+        assertThat(emails).hasSize(1);
         assertThat(jdbc.queryForObject("select count(*) from event_publication where serialized_event = ?",
                 Integer.class, evento)).isZero();
-        assertThat(jdbc.queryForObject("select count(*) from tokens_email where usuario_id = ? and token_hash is not null",
-                Integer.class, usuario.id())).isEqualTo(1);
+        String hashDoReenvio = jdbc.queryForObject("select token_hash from tokens_email where id = ?", String.class, tokenId);
+        assertThat(hashDoReenvio).isNotEqualTo(hashDoEnvioQueFalhou)
+                .isEqualTo(Tokens.hash(CaixaDeEntrada.token(emails.getFirst())));
+    }
+
+    @Test
+    void linkJaEstaGravadoNoBancoNaHoraDoEnvio() {
+        String email = "envio-" + java.util.UUID.randomUUID() + "@teste.local";
+        java.util.concurrent.atomic.AtomicReference<String> hashVistoNoEnvio = new java.util.concurrent.atomic.AtomicReference<>();
+        java.util.concurrent.atomic.AtomicReference<String> valorEnviado = new java.util.concurrent.atomic.AtomicReference<>();
+        org.mockito.Mockito.doAnswer(chamada -> {
+            com.dayflow.compartilhado.email.MensagemDeEmail mensagem = chamada.getArgument(0);
+            if (mensagem.para().equals(email)) {
+                var achado = java.util.regex.Pattern.compile("#token=([A-Za-z0-9_-]{43})").matcher(mensagem.texto());
+                assertThat(achado.find()).isTrue();
+                valorEnviado.set(achado.group(1));
+                // Outra conexão, fora da transação do envio: é o que a pessoa que clica no link enxerga.
+                hashVistoNoEnvio.set(jdbc.queryForObject("""
+                        select t.token_hash from tokens_email t join usuarios u on u.id = t.usuario_id where u.email = ?""",
+                        String.class, email));
+            }
+            return chamada.callRealMethod();
+        }).when(envioDeEmail).enviar(any());
+
+        assertThat(mvc.post().uri("/api/auth/cadastrar").contentType(MediaType.APPLICATION_JSON)
+                .content("{\"nome\":\"Ana\",\"email\":\"" + email + "\",\"senha\":\"senha-de-teste-123\"}")).hasStatus(202);
+        caixaDeEntrada.aguardarEnvios();
+
+        assertThat(valorEnviado.get()).isNotNull();
+        assertThat(hashVistoNoEnvio.get()).isEqualTo(Tokens.hash(valorEnviado.get()));
     }
 
     @Test
