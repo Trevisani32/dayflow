@@ -113,6 +113,19 @@ interface SessaoDaApi {
   readonly tokenAcesso: string;
 }
 
+export async function cabecalhosDaSessao(
+  request: APIRequestContext,
+  emailDaConta = email,
+  senhaDaConta = senha,
+): Promise<{ readonly Authorization: string }> {
+  const sessao = await request.post('/api/auth/entrar', {
+    data: { email: emailDaConta, senha: senhaDaConta },
+  });
+  expect(sessao.ok()).toBe(true);
+  const { tokenAcesso } = await sessao.json() as SessaoDaApi;
+  return { Authorization: `Bearer ${tokenAcesso}` };
+}
+
 interface EspacoDaApi {
   readonly id: number;
   readonly tipo: 'PESSOAL' | 'TRABALHO';
@@ -133,12 +146,7 @@ export async function acessoDaConta(
   request: APIRequestContext,
   conta: ContaConfirmada,
 ): Promise<{ readonly cabecalhos: { readonly Authorization: string }; readonly pessoalId: number }> {
-  const sessao = await request.post('/api/auth/entrar', {
-    data: { email: conta.email, senha: conta.senha },
-  });
-  expect(sessao.ok()).toBe(true);
-  const { tokenAcesso } = await sessao.json() as SessaoDaApi;
-  const cabecalhos = { Authorization: `Bearer ${tokenAcesso}` };
+  const cabecalhos = await cabecalhosDaSessao(request, conta.email, conta.senha);
   const espacos = await request.get('/api/espacos', { headers: cabecalhos });
   expect(espacos.ok()).toBe(true);
   const pessoal = (await espacos.json() as readonly EspacoDaApi[]).find(
@@ -182,6 +190,20 @@ export async function entrarComContaNova(
     page.getByRole('heading', { name: /^(Bom dia|Boa tarde|Boa noite), Ana/ }),
   ).toBeVisible();
   return conta;
+}
+
+export async function abrirNotificacoes(page: Page): Promise<void> {
+  await page.goto('/configuracao');
+  await expect(page.getByRole('heading', { name: 'Notificações', exact: true })).toBeVisible();
+  await expect(page.getByText('Neste aparelho', { exact: true })).toBeVisible();
+}
+
+export function respostaDasPreferenciasDeLembretes(page: Page): Promise<Response> {
+  return page.waitForResponse((resposta) =>
+    resposta.request().method() === 'PUT' &&
+    new URL(resposta.url()).pathname === '/api/lembretes/preferencias' &&
+    resposta.status() === 200,
+  );
 }
 
 export function dataEmSaoPaulo(dias = 0): string {
