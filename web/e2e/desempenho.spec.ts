@@ -74,7 +74,8 @@ test('reunião entra como tempo do trabalho', async ({ page, request }) => {
   await criarTrabalho(page, 'Reuniões');
   await criarEvento(page, {
     titulo: 'Alinhamento',
-    data: new Date().toISOString().slice(0, 10),
+    // Ontem em São Paulo: a reunião já terminou a qualquer hora em que o teste rode.
+    data: dataEmSaoPaulo(-1),
     espaco: 'Reuniões',
     inicio: '09:00',
     fim: '10:00',
