@@ -202,6 +202,7 @@ DAYFLOW_INSTANTE_TESTE=20261214T041500Z codigo 0 bash "$BIN/backup.sh" diario --
 DAYFLOW_INSTANTE_TESTE=20261214T041500Z codigo 0 bash "$BIN/backup.sh" diario --sem-envio >/dev/null
 [[ -s "$DAYFLOW_BACKUPS/dayflow-20261214T041500Z-diario.dump.age" && -s "$DAYFLOW_BACKUPS/dayflow-20261214T041500Z.2-diario.dump.age" ]] || falhar 'nome único do backup'
 saida="$(codigo 4 bash "$BIN/backup.sh" diario)"; nao_contem "$saida" oraclecloud 'URL de backup vazou'
+codigo 2 bash "$BIN/backup.sh" --reenviar ../segredos/app.env >/dev/null
 ok '8 backup e nome único'
 saida="$(codigo 1 bash "$BIN/avisar-falha.sh" teste "$DAYFLOW_ESTADO/log-implantar.txt")"; contem "$saida" 'aviso não enviado' 'falha de aviso'; nao_contem "$saida" senha-ficticia 'senha no aviso'
 ok '9 aviso de falha'
@@ -256,12 +257,76 @@ ok '17 trava'
 # 18. O laço respeita pausa e executa um diário atrasado uma vez.
 touch "$DAYFLOW_ESTADO/pausa"; saida="$(codigo 0 bash "$BIN/operador.sh" --uma-vez)"; contem "$saida" pausado 'pausa do operador'; rm -f "$DAYFLOW_ESTADO/pausa"
 diarios_antes="$(find "$DAYFLOW_BACKUPS" -name 'dayflow-*-diario.dump.age' | LC_ALL=C sort)"
-saida="$(DAYFLOW_DATA_LOCAL=2026-12-14 DAYFLOW_HORA_LOCAL=0420 codigo 0 bash "$BIN/operador.sh" --uma-vez)"; contem "$saida" 'aviso não enviado' 'aviso do diário'; [[ "$(find "$DAYFLOW_BACKUPS" -name 'dayflow-*-diario.dump.age' | LC_ALL=C sort)" != "$diarios_antes" ]] || falhar 'diário não executado'; igual "$(cat "$DAYFLOW_ESTADO/ultimo-diario")" 2026-12-14 'data do diário'
+saida="$(DAYFLOW_DIARIO_TENTATIVAS=1 DAYFLOW_DATA_LOCAL=2026-12-14 DAYFLOW_HORA_LOCAL=0420 codigo 0 bash "$BIN/operador.sh" --uma-vez)"; contem "$saida" 'aviso não enviado' 'aviso do diário'; [[ "$(find "$DAYFLOW_BACKUPS" -name 'dayflow-*-diario.dump.age' | LC_ALL=C sort)" != "$diarios_antes" ]] || falhar 'diário não executado'; igual "$(cat "$DAYFLOW_ESTADO/ultimo-diario")" 2026-12-14 'data do diário'
 [[ $(( $(date +%s) - $(date -d "$(cat "$DAYFLOW_ESTADO/batimento")" +%s) )) -lt 60 ]] || falhar 'batimento antigo'
 diarios_depois="$(find "$DAYFLOW_BACKUPS" -name 'dayflow-*-diario.dump.age' | LC_ALL=C sort)"
 DAYFLOW_DATA_LOCAL=2026-12-14 DAYFLOW_HORA_LOCAL=0430 codigo 0 bash "$BIN/operador.sh" --uma-vez >/dev/null; igual "$(find "$DAYFLOW_BACKUPS" -name 'dayflow-*-diario.dump.age' | LC_ALL=C sort)" "$diarios_depois" 'dois diários no mesmo dia'
 DAYFLOW_DATA_LOCAL=2026-12-15 DAYFLOW_HORA_LOCAL=0400 codigo 0 bash "$BIN/operador.sh" --uma-vez >/dev/null; igual "$(find "$DAYFLOW_BACKUPS" -name 'dayflow-*-diario.dump.age' | LC_ALL=C sort)" "$diarios_depois" 'diário antes de 04:15'
 ok '18 laço do operador'
+
+# 18b. O diário espera o banco, tenta de novo no mesmo dia, reenvia o mesmo arquivo e avisa uma vez por dia.
+# Envio e aviso são falsos: a função exportada vale nos scripts chamados daqui. Com $T/envio-falha, o envio falha.
+export T
+# shellcheck disable=SC2317,SC2329 # chamada pelos scripts filhos
+curl() {
+  case " $* " in
+    *' --ssl-reqd '*) cat >> "$T/avisos" ;;
+    *' -T '*) cat >> "$T/envios"; [[ ! -e "$T/envio-falha" ]] || return 22 ;;
+    *) command curl "$@" ;;
+  esac
+}
+export -f curl
+printf 'https://objectstorage.regiao-ficticia-1.oraclecloud.com/p/ficticio/n/teste/b/teste/o/\n' > "$DAYFLOW_SEGREDOS/par-backup.url"
+: > "$T/avisos"; : > "$T/envios"
+diario() { DAYFLOW_DATA_LOCAL="${1:?data}" DAYFLOW_HORA_LOCAL=0420 codigo 0 bash "$BIN/operador.sh" --uma-vez; }
+diarios() { find "$DAYFLOW_BACKUPS" -name 'dayflow-*-diario.dump.age' | LC_ALL=C sort; }
+avisos() { grep -c '^Subject: ' "$T/avisos" || true; }
+feito() { cat "$DAYFLOW_ESTADO/ultimo-diario"; }
+
+# O banco sobe durante a primeira tentativa.
+bash "$BIN/dc.sh" stop db >/dev/null 2>&1; rm -f "$DAYFLOW_ESTADO/log-backup.txt"; antes="$(diarios)"
+DAYFLOW_ESPERA_BANCO=120 diario 2026-12-16 > "$T/diario.out" & pid_diario=$!
+for tentativa in $(seq 1 60); do [[ -e "$DAYFLOW_ESTADO/log-backup.txt" ]] && break; (( tentativa == 60 )) && falhar 'diário não começou'; sleep 1; done
+sleep 5; kill -0 "$pid_diario" 2>/dev/null || falhar 'diário não esperou o banco'
+bash "$BIN/dc.sh" start db >/dev/null 2>&1; wait "$pid_diario"
+saida="$(cat "$T/diario.out")"; contem "$saida" 'backup diário concluído' 'diário com o banco subindo'; nao_contem "$saida" falhou 'diário falhou com o banco subindo'
+igual "$(feito)" 2026-12-16 'data do diário depois da espera'; [[ "$(diarios)" != "$antes" ]] || falhar 'diário sem arquivo depois da espera'
+
+# O banco só fica pronto depois da primeira tentativa: respeita o intervalo e conclui no mesmo dia, sem aviso.
+bash "$BIN/dc.sh" stop db >/dev/null 2>&1
+saida="$(DAYFLOW_ESPERA_BANCO=2 diario 2026-12-17)"; contem "$saida" 'tentativa 1 de 6' 'primeira tentativa'; igual "$(feito)" 2026-12-16 'dia marcado antes de dar certo'
+contem "$(cat "$DAYFLOW_ESTADO/log-backup.txt")" 'o banco não aceitou conexões' 'motivo da falha'
+bash "$BIN/dc.sh" start db >/dev/null 2>&1
+saida="$(diario 2026-12-17)"; nao_contem "$saida" 'backup diário' 'tentativa antes do intervalo'; igual "$(feito)" 2026-12-16 'dia marcado antes do intervalo'
+printf '2026-12-17 1 0\n' > "$DAYFLOW_ESTADO/diario-tentativas"
+saida="$(diario 2026-12-17)"; contem "$saida" 'backup diário concluído' 'segunda tentativa'; igual "$(feito)" 2026-12-17 'data depois da segunda tentativa'
+[[ ! -e "$DAYFLOW_ESTADO/diario-tentativas" ]] || falhar 'tentativas não foram zeradas'; igual "$(avisos)" 0 'aviso sem necessidade'
+
+# Falha até o limite: um aviso só, nenhum arquivo e nenhuma tentativa a mais no dia.
+bash "$BIN/dc.sh" stop db >/dev/null 2>&1; antes="$(diarios)"
+export DAYFLOW_ESPERA_BANCO=1 DAYFLOW_DIARIO_TENTATIVAS=3 DAYFLOW_DIARIO_INTERVALO=0
+for n in 1 2 3; do
+  igual "$(avisos)" 0 'aviso antes do limite'
+  saida="$(diario 2026-12-18)"; contem "$saida" "tentativa $n de 3" 'contagem das tentativas'
+done
+igual "$(avisos)" 1 'aviso no limite'; contem "$(cat "$T/avisos")" '3 de 3 tentativas' 'texto do aviso'; igual "$(feito)" 2026-12-18 'dia encerrado no limite'
+saida="$(diario 2026-12-18)"; nao_contem "$saida" 'backup diário' 'tentativa depois do limite'; igual "$(avisos)" 1 'aviso repetido'; igual "$(diarios)" "$antes" 'arquivo de diário sem banco'
+
+# Dia interrompido no meio das tentativas: a primeira falha do dia seguinte avisa, e o limite não repete o aviso.
+diario 2026-12-19 >/dev/null; igual "$(avisos)" 1 'aviso no dia interrompido'
+diario 2026-12-20 >/dev/null; igual "$(avisos)" 2 'aviso depois do dia interrompido'
+diario 2026-12-20 >/dev/null; diario 2026-12-20 >/dev/null; igual "$(avisos)" 2 'segundo aviso no mesmo dia'; igual "$(feito)" 2026-12-20 'dia seguinte encerrado no limite'
+unset DAYFLOW_ESPERA_BANCO
+
+# Falha só no envio: o mesmo arquivo é reenviado, sem outra cópia.
+bash "$BIN/dc.sh" start db >/dev/null 2>&1; antes="$(diarios)"; : > "$T/envios"; touch "$T/envio-falha"
+saida="$(diario 2026-12-21)"; contem "$saida" 'código 4 (tentativa 1 de 3)' 'falha de envio'; depois="$(diarios)"; [[ "$depois" != "$antes" ]] || falhar 'arquivo local ausente na falha de envio'
+diario 2026-12-21 >/dev/null; igual "$(diarios)" "$depois" 'cópia repetida na falha de envio'
+rm -f "$T/envio-falha"; saida="$(diario 2026-12-21)"; contem "$saida" 'backup diário concluído' 'reenvio'
+igual "$(diarios)" "$depois" 'cópia repetida no reenvio'; igual "$(wc -l < "$T/envios")" 3 'quantidade de envios'; igual "$(sort -u "$T/envios" | wc -l)" 1 'arquivo reenviado diferente'
+igual "$(feito)" 2026-12-21 'data depois do reenvio'; igual "$(avisos)" 2 'aviso com reenvio concluído'
+unset DAYFLOW_DIARIO_TENTATIVAS DAYFLOW_DIARIO_INTERVALO; unset -f curl
+ok '18b espera, novas tentativas e aviso único do diário'
 
 # 19. O teste não modificou recursos da produção.
 igual "$(foto_producao)" "$FOTO_ANTES" 'produção tocada pelo teste'

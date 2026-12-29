@@ -13,6 +13,9 @@ DAYFLOW_CANAL="${DAYFLOW_CANAL:-main}"
 DAYFLOW_INTERVALO="${DAYFLOW_INTERVALO:-180}"
 DAYFLOW_ESPERA_SAUDE="${DAYFLOW_ESPERA_SAUDE:-180}"
 DAYFLOW_ESPERA_TRAVA="${DAYFLOW_ESPERA_TRAVA:-600}"
+DAYFLOW_ESPERA_BANCO="${DAYFLOW_ESPERA_BANCO:-180}"
+DAYFLOW_DIARIO_TENTATIVAS="${DAYFLOW_DIARIO_TENTATIVAS:-6}"
+DAYFLOW_DIARIO_INTERVALO="${DAYFLOW_DIARIO_INTERVALO:-900}"
 DAYFLOW_TRANSITORIO_AVISO="${DAYFLOW_TRANSITORIO_AVISO:-86400}"
 DAYFLOW_OPS_DIRS="${DAYFLOW_OPS_DIRS:-/opt/dayflow /opt/tunel /opt/operador}"
 
@@ -37,6 +40,21 @@ hash_local() {
   local dirs=()
   read -r -a dirs <<< "$DAYFLOW_OPS_DIRS"
   bash "$DAYFLOW_DIR/bin/hash-dos-arquivos.sh" "${dirs[@]}"
+}
+
+# Quando o servidor acaba de ligar, o contêiner do banco pode não estar no ar ou o Postgres ainda recusar conexões.
+esperar_banco() {
+  local espera="${1:?informe a espera}" inicio agora saida
+  inicio="$(date +%s)"
+  # shellcheck disable=SC2016 # expande dentro do contêiner do banco
+  until saida="$(dc exec -T db sh -c 'pg_isready -U "$POSTGRES_USER" -d "$POSTGRES_DB"' 2>&1)"; do
+    agora="$(date +%s)"
+    if (( agora - inicio >= espera )); then
+      erro "$saida"
+      return 1
+    fi
+    sleep 2
+  done
 }
 
 esperar_saude() {

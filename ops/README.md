@@ -25,7 +25,19 @@ Os comandos passam pelo operador: `docker exec dayflow-operador dayflow <comando
 
 ## Backup e restauração
 
-O operador faz backup diário, retém 14 diários e 5 pré-operações localmente e envia o arquivo cifrado. Para testar um arquivo fora da produção, execute `bash ops/backup/restaurar-teste.sh <dump> <chave> [contagens]`.
+O operador faz backup diário, retém 14 diários e 5 pré-operações localmente e envia o arquivo cifrado.
+
+O diário começa na primeira volta do laço depois das 04:15 ou, se o servidor estava desligado, assim que o operador sobe:
+
+- Todo backup espera o banco aceitar conexões por até 180 s (`DAYFLOW_ESPERA_BANCO`) antes do dump.
+- Se falhar, o operador tenta de novo no mesmo dia, até 6 tentativas (`DAYFLOW_DIARIO_TENTATIVAS`) com 15 minutos entre elas (`DAYFLOW_DIARIO_INTERVALO`, em segundos). A contagem fica em `estado/diario-tentativas` e sobrevive ao reinício do operador.
+- Se só o envio falhar (código 4), as tentativas seguintes reenviam o mesmo arquivo, sem gerar outra cópia.
+- O dia só entra em `estado/ultimo-diario` quando o backup dá certo ou quando as tentativas acabam.
+- O aviso por e-mail sai no máximo uma vez por dia, quando as tentativas acabam. Se o servidor for desligado antes disso, a primeira falha do dia seguinte já avisa.
+
+`docker logs dayflow-operador` mostra cada tentativa que falhou e a conclusão; `estado/log-backup.txt` guarda a saída da última. Para fazer um backup na hora, use `docker exec dayflow-operador dayflow backup diario`. Para reenviar um arquivo que ficou só no servidor, use `docker exec dayflow-operador dayflow backup --reenviar <arquivo>`. Os códigos do backup são: 0 concluído, 2 configuração/uso inválido, 3 dump não gerado, 4 arquivo local gerado mas não enviado, 6 trava.
+
+Para testar um arquivo fora da produção, execute `bash ops/backup/restaurar-teste.sh <dump> <chave> [contagens]`.
 
 Para restaurar na produção, pause a sonda e use um shell que preserve bytes: `age -d -i <chave> <arquivo> | docker exec -i dayflow-operador dayflow restaurar --confirmo`. No Windows, use Git Bash para esse pipe, nunca o PowerShell 5.1.
 
