@@ -7,8 +7,18 @@ source "$DIR/comum.sh"
 
 motivo="${1:-}"
 sem_envio="${2:-}"
+reenviar=''
+if [[ "$motivo" == '--reenviar' ]]; then
+  reenviar="${2:-}"
+  sem_envio=''
+  if [[ ! "$reenviar" =~ ^dayflow-[0-9]{8}T[0-9]{6}Z(\.[2-9])?-(diario|pre-deploy-[0-9a-f]{7}|pre-restauracao)\.dump\.age$ || ! -f "$DAYFLOW_BACKUPS/$reenviar" ]]; then
+    erro 'uso: backup.sh --reenviar <arquivo .dump.age que está na pasta de backups>'
+    exit 2
+  fi
+  motivo="${BASH_REMATCH[2]}"
+fi
 if [[ ! "$motivo" =~ ^(diario|pre-deploy-[0-9a-f]{7}|pre-restauracao)$ ]] || [[ -n "$sem_envio" && "$sem_envio" != '--sem-envio' ]]; then
-  erro 'uso: backup.sh <diario|pre-deploy-<sha7>|pre-restauracao> [--sem-envio]'
+  erro 'uso: backup.sh <diario|pre-deploy-<sha7>|pre-restauracao> [--sem-envio] | --reenviar <arquivo>'
   exit 2
 fi
 
@@ -22,6 +32,35 @@ mkdir -p "$DAYFLOW_ESTADO" "$DAYFLOW_BACKUPS"
 if [[ "${DAYFLOW_TRAVA_HERDADA:-0}" != '1' ]]; then
   exec 9>"$DAYFLOW_ESTADO/trava"
   flock -w "$DAYFLOW_ESPERA_TRAVA" 9 || { erro 'trava ocupada'; exit 6; }
+fi
+
+enviar() {
+  local arquivo="${1:?informe o arquivo}" par="$DAYFLOW_SEGREDOS/par-backup.url" url='' prefixo
+  if [[ -f "$par" ]]; then url="$(head -n 1 "$par")"; fi
+  if [[ ! "$url" =~ ^https://objectstorage\.[a-z0-9-]+\.oraclecloud\.com/p/[^[:space:]]+/o/$ ]]; then
+    erro 'URL de envio do backup ausente ou inválida'
+    exit 4
+  fi
+  case "$motivo" in
+    diario) prefixo='diario/' ;;
+    pre-deploy-*) prefixo='deploy/' ;;
+    pre-restauracao) prefixo='restauracao/' ;;
+  esac
+  if ! printf 'url = "%s%s%s"\n' "$url" "$prefixo" "$(basename "$arquivo")" | curl --fail --silent --show-error --retry 3 --retry-all-errors --max-time 300 -T "$arquivo" -K -; then
+    erro 'envio do backup não foi concluído'
+    exit 4
+  fi
+}
+
+if [[ -n "$reenviar" ]]; then
+  enviar "$DAYFLOW_BACKUPS/$reenviar"
+  printf '%s reenviado\n' "$reenviar"
+  exit 0
+fi
+
+if ! esperar_banco "$DAYFLOW_ESPERA_BANCO"; then
+  erro "o banco não aceitou conexões em $DAYFLOW_ESPERA_BANCO s"
+  exit 3
 fi
 
 instante="${DAYFLOW_INSTANTE_TESTE:-$(date -u +%Y%m%dT%H%M%SZ)}"
@@ -68,19 +107,4 @@ if [[ "$sem_envio" == '--sem-envio' ]]; then
   exit 0
 fi
 
-par="$DAYFLOW_SEGREDOS/par-backup.url"
-url=''
-if [[ -f "$par" ]]; then url="$(head -n 1 "$par")"; fi
-if [[ ! "$url" =~ ^https://objectstorage\.[a-z0-9-]+\.oraclecloud\.com/p/[^[:space:]]+/o/$ ]]; then
-  erro 'URL de envio do backup ausente ou inválida'
-  exit 4
-fi
-case "$motivo" in
-  diario) prefixo='diario/' ;;
-  pre-deploy-*) prefixo='deploy/' ;;
-  pre-restauracao) prefixo='restauracao/' ;;
-esac
-if ! printf 'url = "%s%s%s"\n' "$url" "$prefixo" "$(basename "$arquivo")" | curl --fail --silent --show-error --retry 3 --retry-all-errors --max-time 300 -T "$arquivo" -K -; then
-  erro 'envio do backup não foi concluído'
-  exit 4
-fi
+enviar "$arquivo"
